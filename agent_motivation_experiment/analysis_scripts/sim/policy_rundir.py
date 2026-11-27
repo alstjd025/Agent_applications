@@ -53,7 +53,11 @@ def main(real, reqdir, sim_out, dest, holdback=3):
                 row[k] = "False"
             row["rejection_reason"] = ""
             events = []
-            if s["decision"] != "route":
+            if s["decision"] == "engine_error":
+                # routed, then refused by the engine's input checks (HTTP 400): the client records an error
+                row["is_error"] = "True"
+                row["end_time"] = repr(start + (s["decided_us"] / 1e6 - arrival_s))
+            elif s["decision"] != "route":
                 row["is_rejected"] = "True"
                 row["rejection_reason"] = f"SIM_{s['decision'].upper()}"
                 row["end_time"] = repr(start + (s["decided_us"] / 1e6 - arrival_s))
