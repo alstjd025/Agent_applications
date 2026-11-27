@@ -17,7 +17,7 @@ import numpy as np
 def main(reqdir, out_path):
     toks = np.load(f"{reqdir}/prompt_tokens.npy", mmap_mode="r")
     offs = np.load(f"{reqdir}/prompt_offsets.npy")
-    n = missing = 0
+    n = missing = no_output = 0
     with gzip.open(f"{reqdir}/requests.jsonl.gz", "rt") as f, open(out_path, "w") as out:
         for line in f:
             r = json.loads(line)
@@ -29,6 +29,13 @@ def main(reqdir, out_path):
                 # number of tokens the client had received when the run stopped.
                 olen = r["output_tokens_lower_bound"]
                 missing += 1
+            if olen is None:
+                # Routed, but no output was ever observed and the run did not cut it: the engine
+                # refused it (exp170hr1 8B: chat sg-02760-t01, 161,282 prompt tokens > max-model-len
+                # 40,960, answered 400 Bad Request; vllm:prompt_tokens_total does not count it).
+                no_output += 1
+                missing -= 1
+                continue
             p = r["prompt_idx"]
             ids = toks[offs[p]:offs[p + 1]]
             # PolyServe logs no prompt= count; its token counts were checked by per-instance sums.
@@ -38,7 +45,8 @@ def main(reqdir, out_path):
                                   "arrival_us": int(round(r["sched_decision_s"] * 1e6)),
                                   "input": ids.tolist(), "output_len": max(1, int(olen))}) + "\n")
             n += 1
-    print(f"{n} routed requests written, {missing} with output length from the lower bound")
+    print(f"{n} routed requests written, {missing} with output length from the lower bound, "
+          f"{no_output} routed requests left out (no output length at all: refused by the engine)")
 
 
 if __name__ == "__main__":

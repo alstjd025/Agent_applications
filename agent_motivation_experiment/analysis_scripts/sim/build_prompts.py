@@ -7,9 +7,14 @@ extracted by AST so the bytes come from that file, not from a copy).
 
 Output: a pickle {base_request_id: prompt_string} for every base request id
 that appears in the run's metrics.csv (task_id minus the trailing `__rNN`
-replay suffix). The replay suffix does not change the prompt: no class in this
-run uses the swe `replay_marker` (run_config has no `replay_marker`, default
-False), and chat/deepresearch replays are literal.
+replay suffix). The replay suffix does not change the prompt for chat/deepresearch (literal
+replays) or for swe when the workload config has no swe `replay_marker`
+(default False, every run before EXP-162). When `swe_config.replay_marker` is
+true, the client prefixes the first non-system swe message with
+"[replay NN]\n" (codingagent_request_level_poisson/workload.py
+_with_replay_marker, extracted by AST like render_llama3_prompt), so every swe
+emission is a different prompt: swe prompts are then keyed by the FULL task_id
+(`<request_id>__rNN`) and meta["swe_replay_marker"] is True.
 
 Usage:
   HF_HUB_OFFLINE=1 HF_HOME=/NHNHOME/huggingface \
@@ -35,6 +40,17 @@ def _load_module(name, path):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def load_replay_marker_fn():
+    """_with_replay_marker from codingagent_request_level_poisson/workload.py, by AST."""
+    src = open(os.path.join(WL, "codingagent_request_level_poisson", "workload.py"), encoding="utf-8").read()
+    keep = [n for n in ast.parse(src).body
+            if isinstance(n, ast.FunctionDef) and n.name == "_with_replay_marker"]
+    assert len(keep) == 1, "workload.py layout changed"
+    ns = {}
+    exec(compile(ast.Module(body=keep, type_ignores=[]), "workload.py(extract)", "exec"), ns)
+    return ns["_with_replay_marker"]
 
 
 def load_render_fn():
@@ -80,8 +96,11 @@ def main(run_dir, out_pkl):
     wc = cfg["workload_config"]
     seed = int(cfg["seed"])
     render = load_render_fn()
+    mark = load_replay_marker_fn()
 
     need = {"chat": set(), "deepresearch": set(), "swe": set()}
+    swe_marker = bool((wc.get("swe_config") or {}).get("replay_marker", False))
+    swe_tasks = {}  # request_id -> set of replay numbers seen (used only with the marker)
     with open(os.path.join(run_dir, "metrics.csv"), newline="") as f:
         for row in csv.DictReader(f):
             if row["agent"] != "request":
@@ -89,6 +108,8 @@ def main(run_dir, out_pkl):
             t = row["task_id"]
             cls = "chat" if t.startswith("sg-") else "deepresearch" if t.startswith("sa-") else "swe"
             need[cls].add(base_id(t))
+            if cls == "swe":
+                swe_tasks.setdefault(base_id(t), set()).add(int(t[t.rfind("__r") + 3:]))
     print({k: len(v) for k, v in need.items()}, flush=True)
 
     out = {}
@@ -159,13 +180,21 @@ def main(run_dir, out_pkl):
                 swe_n += 1
                 swe_order.append(rec["request_id"])
                 if rec["request_id"] in need["swe"]:
-                    out[rec["request_id"]] = render(to_msgs(rec["messages"]))
+                    if swe_marker:
+                        for rn in sorted(swe_tasks[rec["request_id"]]):
+                            out[f'{rec["request_id"]}__r{rn:02d}'] = render(to_msgs(mark(rec["messages"], rn)))
+                    else:
+                        out[rec["request_id"]] = render(to_msgs(rec["messages"]))
     print(f"swe: {swe_n} transcript records", flush=True)
 
-    missing = {c: sorted(need[c] - set(out))[:5] for c in need}
-    nmiss = {c: len(need[c] - set(out)) for c in need}
+    outb = {base_id(k) for k in out}  # with the swe marker, swe keys are full task_ids
+    missing = {c: sorted(need[c] - outb)[:5] for c in need}
+    nmiss = {c: len(need[c] - outb) for c in need}
+    if swe_marker:
+        print("swe replay marker: prompts per (request_id, replay)", sum(len(v) for v in swe_tasks.values()), flush=True)
     print("missing:", nmiss, missing, flush=True)
     meta = {"pool_sizes": {"chat": chat_n, "deepresearch": num_req, "swe": swe_n},
+            "swe_replay_marker": swe_marker,
             "missing": nmiss,
             "pool_order": {"chat": chat_order, "swe": swe_order}}
     with open(out_pkl, "wb") as f:

@@ -16,7 +16,7 @@ target's, model containing "70B", seed equal, load_procs equal, api
 Output: parquet with columns task_id, run, stream_chunks (one row per served
 observation). Read-only on results/.
 
-Usage: python collect_output_lengths.py RESULTS_DIR TARGET_RUN_NAME OUT_PARQUET
+Usage: python collect_output_lengths.py RESULTS_DIR TARGET_RUN_NAME OUT_PARQUET [EXCLUDED_RUN ...]
 """
 
 import json
@@ -36,13 +36,16 @@ def sig(c):
             bool((w.get("swe_config") or {}).get("replay_marker")))
 
 
-def main(results, target, out):
+def main(results, target, out, exclude=()):
     tsig = sig(json.load(open(os.path.join(results, target, "run_config.json"))))
     frames, used = [], []
     for d in sorted(os.listdir(results)):
         p = os.path.join(results, d, "run_config.json")
         m = os.path.join(results, d, "metrics.csv")
         if d == target or not os.path.exists(p) or not os.path.exists(m):
+            continue
+        if d in exclude:  # runs declared invalid in their experiment record
+            print("excluded", d, flush=True)
             continue
         try:
             if sig(json.load(open(p))) != tsig:
@@ -64,4 +67,4 @@ def main(results, target, out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3])
+    main(sys.argv[1], sys.argv[2], sys.argv[3], set(sys.argv[4:]))

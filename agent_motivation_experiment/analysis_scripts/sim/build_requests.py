@@ -14,7 +14,9 @@ Outputs in OUT_DIR:
   prompt_keys.json    list of U base request ids (prompt p's workload request id)
   summary.json
 Each request row carries `prompt_idx` into that table (many arrivals replay
-the same prompt bytes, so the table is stored once).
+the same prompt bytes, so the table is stored once). With the swe
+`replay_marker` (EXP-162 and later single-class swe runs) swe prompts are keyed
+by the full task_id, since each emission carries its own "[replay NN]" line.
 
 Tokenisation: the Llumnix gateway (pkg/gateway/processor/
 request_completion_convertor.go) encodes the completions prompt string with
@@ -44,6 +46,16 @@ from tokenizers import Tokenizer
 AMX = "/home/nxclab/llumnix_reproduce/Agent_applications/agent_motivation_experiment"
 TOKENIZER = ("/NHNHOME/huggingface/hub/models--meta-llama--Meta-Llama-3.1-70B-Instruct/"
              "snapshots/1605565b47bb9346c5515c34102e054115b4f98b/tokenizer.json")
+# The gateway's --tokenizer-path per model (stack.json gateway_args). The 8B and
+# 70B tokenizer.json files are byte-identical (md5 3ff6b653...), so the choice
+# does not change any token id; it is kept per model so a future model is not
+# silently tokenised with the wrong vocabulary.
+TOKENIZERS = {
+    "meta-llama/Meta-Llama-3.1-70B-Instruct": TOKENIZER,
+    "meta-llama/Llama-3.1-8B-Instruct": (
+        "/NHNHOME/huggingface/hub/models--meta-llama--Llama-3.1-8B-Instruct/"
+        "snapshots/0e9e39f249a16976918f6564b8830bc894c89659/tokenizer.json"),
+}
 BLOCK = 16
 TIER_CLASS = {"50": "chat", "100": "deepresearch", "25": "swe"}
 
@@ -136,9 +148,16 @@ def kv_capacity_from_capmem(path):
     return out
 
 
+def engine_ports(sm_dir):
+    """Ports of the engine metric files present (8000-8003 for the 70B TP2
+    fleet, 8000-8007 for the 8B TP1 fleet)."""
+    return sorted(int(n[len("engine_"):-len(".jsonl")]) for n in os.listdir(sm_dir)
+                  if re.fullmatch(r"engine_\d+\.jsonl", n))
+
+
 def engine_counters(sm_dir):
     out = {}
-    for port in range(8000, 8004):
+    for port in engine_ports(sm_dir):
         lines = open(os.path.join(sm_dir, f"engine_{port}.jsonl")).readlines()
         first = json.loads(lines[0])
         last = next(json.loads(l) for l in reversed(lines) if json.loads(l).get("ok"))
@@ -198,7 +217,7 @@ def main(run_dir, out_dir):
     P = pickle.load(open(os.path.join(cache, "prompts.pkl"), "rb"))
     prompts, pmeta = P["prompts"], P["meta"]
     keys = sorted(prompts)
-    tk = Tokenizer.from_file(TOKENIZER)
+    tk = Tokenizer.from_file(TOKENIZERS.get(cfg["model"], TOKENIZER))
     t0 = time.time()
     enc = tk.encode_batch([prompts[k] for k in keys], add_special_tokens=True)
     ids = [e.ids for e in enc]
@@ -213,7 +232,13 @@ def main(run_dir, out_dir):
     json.dump(keys, open(os.path.join(out_dir, "prompt_keys.json"), "w"))
     pidx = {k: i for i, k in enumerate(keys)}
     print(f"tokenised {len(keys)} unique prompts, {offsets[-1]} tokens ({time.time()-t0:.0f}s)", flush=True)
-    m["prompt_idx"] = m.base_id.map(pidx)
+    # With the swe replay marker (build_prompts.py), each swe emission is its own
+    # prompt, keyed by the full task_id; otherwise every replay of a base id is
+    # the same prompt bytes.
+    swe_marker = bool(pmeta.get("swe_replay_marker", False))
+    m["prompt_key"] = np.where((m["class"] == "swe") & swe_marker, m.task_id, m.base_id)
+    m["prompt_idx"] = m.prompt_key.map(pidx)
+    assert m.prompt_idx.notna().all(), "requests without a reconstructed prompt"
     m["prompt_tokens_recon"] = lens[m.prompt_idx.values]
 
     # ---------------- scheduler side ---------------------------------------------
@@ -354,10 +379,14 @@ def main(run_dir, out_dir):
     # ---------------- output lengths --------------------------------------------
     eng = engine_counters(os.path.join(run_dir, "server_metrics"))
     j["instance_port"] = j.inst.map(inst_port)
-    j["completed"] = (j.decision == "route") & (j.success.astype(str) == "True")
+    # "not_logged" = the client was served (not rejected) but the scheduler's
+    # dispatch log has no line for it (the log lost lines: exp170 PolyServe 8B,
+    # ~40% of routed requests). Such a request still completed in this run.
+    # Zero in every run whose dispatch log is complete, so this changes nothing there.
+    j["completed"] = j.decision.isin(["route", "not_logged"]) & (j.success.astype(str) == "True")
     j["cut_at_run_end"] = (j.decision == "route") & (j.is_server_terminated.astype(str) == "True")
     calib = {}
-    for port in range(8000, 8004):
+    for port in sorted(eng):
         s = j[(j.instance_port == port) & (j.decision == "route")]
         calib[port] = {"routed": int(len(s)), "completed": int(s.completed.sum()),
                        "cut_at_run_end": int(s.cut_at_run_end.sum()),
@@ -414,8 +443,12 @@ def main(run_dir, out_dir):
     # string is set, so the first ~2-3 tokens arrive as empty deltas; the EOS
     # step flushes the held-back text, so it is itself a non-empty chunk.
     tot_gen = sum(calib[p]["engine_generation_tokens"] for p in calib)
-    tot_chk = sum(calib[p]["sum_stream_chunks"] for p in calib)
-    tot_rt = sum(calib[p]["routed"] for p in calib)
+    # Engine totals cover every request an engine served, logged or not, so the
+    # client-side sums are taken over the same set (routed + served-but-unlogged).
+    # With a complete dispatch log this equals the per-port calib sums.
+    served = j[j.decision.isin(["route", "not_logged"])]
+    tot_chk = int(served.stream_chunks.fillna(0).sum())
+    tot_rt = int(len(served))
     add = int(round((tot_gen - tot_chk) / tot_rt))
     fit["aggregate_gen_minus_chunks_per_routed"] = (tot_gen - tot_chk) / tot_rt
     j["output_tokens"] = [None if pd.isna(x) else int(min(max_tokens, int(x) + add)) for x in j.output_chunks]
@@ -493,7 +526,7 @@ def main(run_dir, out_dir):
                 "instance_index": inst_index.get(r.inst) if isinstance(r.inst, str) else None,
                 "prompt_tokens_sched": None if pd.isna(r.prompt) else int(r.prompt),
                 "prompt_tokens": int(r.prompt_tokens_recon), "prompt_idx": int(r.prompt_idx),
-                "prompt_key": r.base_id, "replay": int(r.replay),
+                "prompt_key": r.prompt_key, "replay": int(r.replay),
                 "output_tokens": nan(r.output_tokens), "output_chunks": nan(r.output_chunks),
                 "output_tokens_lower_bound": nan(r.output_tokens_lower_bound),
                 "output_source": r.output_source,
@@ -581,6 +614,7 @@ def main(run_dir, out_dir):
                 str(p): calib[p]["sum_prompt_reconstructed"] == calib[p]["engine_prompt_tokens"] for p in calib},
             "shed_exact_after_matching": float(eq[j.decision == "shed"].mean()),
         },
+        "swe_replay_marker": swe_marker,
         "bos": "two BOS tokens (128000,128000): literal <|begin_of_text|> in the prompt string + gateway encode(addSpecialTokens=true)",
         "clock": {
             "definition": "sched_arrival = scheduler decision timestamp (klog, UTC) - waited_ms; residual = sched_arrival - client start_time",
