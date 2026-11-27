@@ -69,7 +69,7 @@ def main(real, reqdir, sim_out, dest, holdback=0):
                 t = s["ttft_us"] / 1000.0
                 events.append({"chunk_idx": 0, "arrival_offset_ms": round(lead_ms + t, 4)})
                 k = 1
-                for gap, ntok in zip(s["chunk_itl_us"], s["chunk_tokens"]):
+                for gap, ntok in zip(s["chunk_itl_us"] or [], s["chunk_tokens"] or []):
                     t += gap / 1000.0
                     for _ in range(ntok):
                         events.append({"chunk_idx": k, "arrival_offset_ms": round(lead_ms + t, 4)})

@@ -2,12 +2,12 @@
 
 Reads a BLIS pinned-replay input (pinned_input.py: id, inst, arrival_us at the scheduler decision,
 exact prompt token ids, output length) and sends every request whose arrival falls before --minutes
-to engine port 8000+inst at its recorded time, streaming, with max_tokens = output length and
+to engine port 8000+inst at its recorded time (a window starting --start-min, shifted to start now), streaming, with max_tokens = output length and
 ignore_eos, so each engine receives the same prompts at the same moments with the same output
 lengths as in the measured run, without the gateway or the cluster scheduler. Writes, per request,
 send time, first-token time and last-token time on time.monotonic_ns() (the engine step log's clock).
 
-usage: engine_replay.py --ip IP --model NAME --pinned pinned.jsonl --minutes 15 --out replay.jsonl
+usage: engine_replay.py --ip IP --model NAME --pinned pinned.jsonl [--start-min 0] --minutes 15 --out replay.jsonl
 """
 import argparse
 import asyncio
@@ -44,14 +44,16 @@ async def main(a):
     with open(a.pinned) as f:
         for line in f:
             r = json.loads(line)
-            if r["arrival_us"] < a.minutes * 60e6:
+            lo = a.start_min * 60e6
+            if lo <= r["arrival_us"] < lo + a.minutes * 60e6:
+                r["arrival_us"] -= int(lo)
                 reqs.append(r)
     print(f"{len(reqs)} requests in the first {a.minutes} min", flush=True)
     conn = aiohttp.TCPConnector(limit=0)
     async with aiohttp.ClientSession(connector=conn, timeout=aiohttp.ClientTimeout(total=None)) as s:
         with open(a.out, "w") as out:
             t0 = time.monotonic() + 2.0
-            out.write(json.dumps({"t0_monotonic_ns": int(t0 * 1e9)}) + "\n")
+            out.write(json.dumps({"t0_monotonic_ns": int(t0 * 1e9), "start_min": a.start_min}) + "\n")
             await asyncio.gather(*(one(s, f"http://{a.ip}:{8000 + r['inst']}", a.model, r, t0, out) for r in reqs))
     print("done", flush=True)
 
@@ -61,6 +63,7 @@ if __name__ == "__main__":
     ap.add_argument("--ip", required=True)
     ap.add_argument("--model", required=True)
     ap.add_argument("--pinned", required=True)
+    ap.add_argument("--start-min", type=float, default=0)
     ap.add_argument("--minutes", type=float, default=15)
     ap.add_argument("--out", required=True)
     asyncio.run(main(ap.parse_args()))
