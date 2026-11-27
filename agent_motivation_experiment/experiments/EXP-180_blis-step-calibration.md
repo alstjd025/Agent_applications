@@ -195,3 +195,20 @@ v0.6 swe 99.61 / 53.74, D3 swe 99.88 / 75.62. 원인을 가르려고 계측 엔�
 
 **뜻**: (1) step 시간 식을 1 % 수준으로 맞추지 않으면 고정 재생으로는 엔진 단계 검증이 성립하지 않는다. (2) 정책을 넣은 시뮬레이션에서는 FluidServe가 느려진 인스턴스로
 덜 보내므로 이 증폭이 줄어들 것으로 보지만, 그것도 확인해야 한다. (3) 엔진 직접 재생은 실측을 1 % 안으로 재현하므로, 그 자체가 step 식을 맞추고 검증하는 가장 정확한 데이터다.
+
+## 2차 (2026-11-27 12:46~13:32, GPU; 사용자 지시 "둘다 해봐")
+
+- **엔진 직접 재생 두 번 더**: D3 run 15~30분(클래스가 고르게 섞인 구간), v0.6 run 30~45분. 순정 복구·논문 드라이버 사전 점검 통과·Sionna 반환까지 chain이 자동으로 했다
+  (`/home/nxclab/scratch/exp180/run_chain_b.sh`, 로그 `chain_b.log`).
+- **v1(통제 측정만으로 맞춤)의 처음 보는 재생에서의 정확도**: 평균 편향 D3 +1.0 %, v0.6 −2.8 %, step 오차 중앙값 약 4 %. 인스턴스별로는 chat 위주(동시 decode 235개)에서 −5.8 %,
+  deepresearch·swe 위주(D3 8002)에서 +7.1 %.
+- **식의 형태를 바꿔 본 것**(재생 하나씩 빼고 맞춘 뒤 빠진 재생으로 평가): 최대 context, 요청 수 제곱, 대기 요청 수, batch 크기에 따른 context 비용 효율 — 어느 것도 D3 8002의 약 11 % 편향을 줄이지 못했다.
+- **cascade attention 가설 — 소스로 기각**: vLLM 0.12는 B200(compute capability 10)에서 FlashInfer backend를 먼저 쓰고(`vllm/platforms/cuda.py:70-76`), FlashInfer의
+  `use_cascade_attention`은 항상 False다(`v1/attention/backends/flashinfer.py:978-980`, "Cascade attention doesn't work, disable it for now"). 배포에 backend를 바꾸는 설정은 없다.
+- **찾은 것 — prefix 공유가 decode 비용을 바꾼다**: 논리 context 합(요청마다 자기 context 전체) ÷ 물리 KV(사용 중인 block, 공유 block은 한 번)의 비율이 D3 재생 1.85, PolyServe 1.30,
+  v0.6 1.38, 측정 칸 1.0(무작위 prompt). D3 8002에서 식이 크게 틀리는 곳은 평균 context 4~8k·동시 decode 100~300개의 decode step(16~22 % 비싸게 예측)이고, 이 구간의
+  논리 context 합은 KV 용량보다 크다. 물리 KV로 비용을 세면 D3는 ±4.5 % 안으로 맞지만 PolyServe 인스턴스 3이 −12.5 %가 된다 — 실제 비용은 둘 사이(공유 block을 여러 요청이
+  읽을 때 일부가 GPU 캐시에서 처리되는 정도)이고 지금 데이터로는 분리되지 않는다.
+- **다음 측정(GPU 약 30분)**: 공유 비율을 통제한 decode 칸 — 요청 N개가 길이 S인 앞부분을 공유하고 뒷부분만 다르다(N ∈ {32, 128, 256}, S ∈ {0, 2k, 8k}, 고유 부분 1~4k).
+  계측 클래스에 사용 block 수는 이미 있다(`fb`).
+- 식 파일: `/home/nxclab/scratch/simreplay/calib/l70_tp2_b200_v{1,2,3,4}.json`. **쓰는 식은 v1**(FluidServe 두 run을 정책 포함으로 재현, EXP-181).
