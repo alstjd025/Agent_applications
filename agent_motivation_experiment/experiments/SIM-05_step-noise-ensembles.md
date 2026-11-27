@@ -61,3 +61,25 @@ decode 중인 요청이 없으면(`entryCost == 0`) "기준을 만들 수 없으
   `exp180hr2_fsxdual_onlychat25` — **8003 마지막 12:07:25(약 35분), 8002 마지막 12:34:13(약 8분)**, 다른 엔진 12:42:40~41.
 - swe만·deepresearch만(hr1)·섞인 trace 다섯(70B shift 2, 8B shift62 3)에서는 모든 엔진이 끝까지 요청을 받았다. `exp180hr2_fsxdual_onlydr`은 이 시각에 아직 도는 run이라 판단하지 않았다.
 - chat만 trace는 모든 요청이 예산이 가장 빡빡한 chat이라 GPU 시간 가격이 올라가기 쉽고, 그때 decode 중인 요청이 빠지면 잠긴다는 설명과 맞는다.
+
+## 결과 1 — 70B 9개 run과 8B 한 run (2026-11-27 21:16 ~ 11-28 00:5x, 시드 5개, D3는 20개)
+
+step 시간 흔들림(70B σ 0.05·φ 0.15, 8B σ 0.05·φ 0.45)을 넣은 시드 5개. 판정은 위 규칙(실측 반복은 대시보드와 같은 기준으로 고른 같은 arm·워크로드의 실측 run 전부).
+원자료: `/home/nxclab/scratch/simreplay/logs/sim05_final_part1.jsonl`, `sim05_d3_20seeds.json`; 시뮬 run `/NHNHOME/nxclab_simreplay/sim_results_pending/<실측 run>__sim_{v6n,8bv3n}-s<시드>`.
+
+| 실측 run (실측 반복 수) | 다른 지표 / 전체 | 시뮬 범위가 문턱의 두 배를 넘는 지표 |
+|---|---|---|
+| FluidServe v0.6, shift (4) | **0 / 13** | — |
+| FluidServe D3 v0.61, shift (2) | **0 / 13** | deepresearch 모든 도착·거절률 (연쇄 분포) |
+| PolyServe, shift (4) | 2 / 13 — admitted +1.8 (문턱 1.4), chat admitted +1.5 (1.1) | chat 거절률 |
+| FluidServe v0.6, chat만 / deepresearch만 / swe만 (2 / 3 / 3) | **0 / 4** 셋 모두 | — |
+| PolyServe, chat만 / deepresearch만 / swe만 (2 / 2 / 2) | **0 / 4** 셋 모두 | — |
+| FluidServe v0.6, 8B × 8 shift62 (3) | 2 / 13 — admitted +1.3 (1.0), chat admitted +1.9 (1.0) | swe admitted |
+
+**D3 v0.61 시드 20개**: deepresearch 거절률 19개가 45.8~48.3 %(실측 48.0 / 47.1), 1개가 57.6 %(부분 연쇄). 결정론 1회의 v6(65.7 %)는 이 분포의 드문 꼬리였다.
+연쇄 확률은 이 trace에서 대략 20번에 1번(시드 20개, 불확실성이 크다).
+
+**판정**: 70B v6 식 하나로 10개 run 중 8개가 모든 지표에서 실측 반복과 같다. 남은 차이는 두 run의 **chat admitted가 시뮬에서 1.3~1.9점 높은 것** 하나의 모양이다 —
+PolyServe shift(인스턴스가 chat 예산을 넘는 과부하)와 8B v0.6. 받은 chat 요청 중 마감을 놓치는 비율을 시뮬이 조금 작게 낸다. 후보: chat이 몰린 인스턴스에서의 step 시간
+(SIM-03의 PolyServe 과부하 영역), 클라이언트가 늦게 받는 토큰 수(앞 3토큰 hold-back만 반영), 8B의 API server 넷이 만드는 지연(SIM-04 운영 기록). 판정 규칙의 "통과"(모든 run의
+모든 지표가 같음)에는 못 미치므로 calibration은 아직 끝나지 않았다.
