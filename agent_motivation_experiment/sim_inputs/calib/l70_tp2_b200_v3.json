@@ -1,0 +1,13 @@
+{
+ "source": "EXP-180 v3: + max decode context term; fit on sweep pure-decode+prefill-only and engine-level replay of PolyServe minutes 2-15 (equal weight)",
+ "coef": {
+  "c0_ms": 14.530563322815492,
+  "per_decode_req": 0.05279132467889436,
+  "per_1k_decode_ctx": 0.019532809382191485,
+  "per_req_above_256": 0.016333718980801097,
+  "per_prefill_token": 0.0575206794896757,
+  "per_1M_prefill_attn": 1.0057779458744351,
+  "prefill_step_fixed": 2.1031514039690076,
+  "per_1k_max_decode_ctx": 0.09813660962526424
+ }
+}

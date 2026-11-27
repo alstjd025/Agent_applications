@@ -1,0 +1,14 @@
+{
+ "source": "8B v3 = 8B v2 (split, controlled cells only) x the scale taken from the 70B replays; not fitted on any 8B replay; 2026-11-27",
+ "coef": {
+  "c0_ms": 3.9884986845005264,
+  "per_decode_req": 0.004963096478794178,
+  "per_1k_physical_kv": 0.017144213694216818,
+  "per_1k_shared_reread": 0.007173281568868938,
+  "per_req_above_256": 0.007079929073075008,
+  "per_prefill_token": 0.00941603075389583,
+  "per_1M_prefill_attn": 0.487399801724365,
+  "prefill_step_fixed": 2.197281929743347,
+  "scale": 1.0526
+ }
+}

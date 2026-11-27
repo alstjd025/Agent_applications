@@ -1,0 +1,40 @@
+# Llama-3.1-8B-Instruct bf16, TP=1 on B200, as the 8B fleet runs it (vLLM 0.12): --max-model-len 40960
+#   --gpu-memory-utilization 0.9 --async-scheduling --max-num-seqs 4096; block 16, budget 8192 (EXP-182).
+# kv_cache_memory_bytes: from the Llumnix status of the measured 8B runs (vLLM metrics do not expose num_gpu_blocks).
+# 0.12 CUDA graph sizes: min(max_num_seqs*2, 512) = 512.
+kind: Scenario
+name: l8-b200-tp1-v012g
+engine:
+  kind: vllm
+model: llama-3.1-8b-instruct
+coefficients: [cost-model-primitives, cost-model-collectives, cost-model-host-overheads, cost-model-attention, cost-model-recurrent, cost-model-memory]
+cluster:
+  hardware: b200
+  nodes: 1
+  gpus_per_node: 8
+---
+kind: Deployment
+name: l8-b200-tp1-v012g
+pools:
+  - role: colocated
+    nodes: 1
+    parallel:
+      tp: 1
+      pp: 1
+      dp: 1
+      enable_expert_parallel: false
+    engine:
+      max_model_len: 40960
+      gpu_memory_utilization: 0.9
+      max_num_batched_tokens: 8192
+      # Llumnix status on the 8B fleet (exp170hr1 runs, all 8 instances): 1,037,648 KV tokens = 64,853 blocks x 16;
+      # 32 layers x 8 KV heads x 128 x 2 (K,V) x 2 B x 16 tokens = 2,097,152 B per block
+      kv_cache_memory_bytes: 136006598656
+      max_num_seqs: 4096
+      block_size: 16
+      async_scheduling: true
+      enable_chunked_prefill: true
+      enable_prefix_caching: true
+      scheduling_policy: fcfs
+      max_cudagraph_capture_size: 512
+      cudagraph_capture_sizes: [1,2,4,8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128,136,144,152,160,168,176,184,192,200,208,216,224,232,240,248,256,272,288,304,320,336,352,368,384,400,416,432,448,464,480,496,512]

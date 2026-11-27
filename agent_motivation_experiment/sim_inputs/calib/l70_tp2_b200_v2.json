@@ -1,0 +1,12 @@
+{
+ "source": "EXP-180 v2: sweep pure-decode+prefill-only steps and engine-level replay of PolyServe run minutes 2-15 (equal total weight); 70B TP2 B200 vLLM 0.12.1+Llumnix, 2026-11-27",
+ "coef": {
+  "c0_ms": 15.047556107272403,
+  "per_decode_req": 0.04978715460276546,
+  "per_1k_decode_ctx": 0.022707230902297978,
+  "per_req_above_256": 0.01680815994903639,
+  "per_prefill_token": 0.05754039079098187,
+  "per_1M_prefill_attn": 1.0011720466905571,
+  "prefill_step_fixed": 1.9658646355250076
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "source": "EXP-180 v4: sweep pure-decode+prefill-only and three engine-level replays (PolyServe 2-15 min, D3 15-30, v0.6 30-45), equal weight per source; 70B TP2 B200 vLLM 0.12.1+Llumnix, 2026-11-27",
+ "coef": {
+  "c0_ms": 14.677104062611193,
+  "per_decode_req": 0.05426085047589836,
+  "per_1k_decode_ctx": 0.01442291490979967,
+  "per_req_above_256": 0.01681396879207089,
+  "per_prefill_token": 0.05735156156448691,
+  "per_1M_prefill_attn": 1.0442780277168164,
+  "prefill_step_fixed": 1.1213319440935212,
+  "per_waiting_req": 0.7011587205663494,
+  "per_1k_max_decode_ctx": 0.17071588080085262
+ }
+}

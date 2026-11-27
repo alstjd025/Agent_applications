@@ -1,0 +1,4 @@
+trace_version: 4
+time_unit: microseconds
+mode: generated
+workload_seed: 1

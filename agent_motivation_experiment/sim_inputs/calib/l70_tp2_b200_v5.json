@@ -1,0 +1,13 @@
+{
+ "source": "EXP-180 v5: controlled cells only (pure decode, prefill-only, shared-prefix and mixed-length decode); physical KV and shared re-read separated; 70B TP2 B200 vLLM 0.12.1+Llumnix, 2026-11-27",
+ "coef": {
+  "c0_ms": 16.446535810107456,
+  "per_decode_req": 0.029506049640000545,
+  "per_1k_physical_kv": 0.022948504011032104,
+  "per_1k_shared_reread": 0.009301991969755,
+  "per_req_above_256": 0.039758855828967765,
+  "per_prefill_token": 0.05518317265271399,
+  "per_1M_prefill_attn": 1.129518964033705,
+  "prefill_step_fixed": 2.8637869712412707
+ }
+}

@@ -24,13 +24,15 @@ SIMRESULTS=${SIMRESULTS:-/NHNHOME/nxclab_simreplay/sim_results}
 BLIS=${BLIS_BIN:-/home/nxclab/blis/bin/blis}; HOST=${SIMHOST_BIN:-/home/nxclab/tools/staging/simhost}
 PY=${PY:-/home/nxclab/miniconda3/envs/throttle/bin/python}; export PYTHONPYCACHEPREFIX=${PYTHONPYCACHEPREFIX:-/home/nxclab/scratch/pycache}
 HERE=$(cd "$(dirname "$0")" && pwd); RES=$HERE/../../results
+# scenario directory and trace placeholders: the versioned copies in sim_inputs/ (git, 2026-11-27)
+SIMIN=${SIMIN:-$(cd "$HERE/../../sim_inputs" && pwd)}
 EOS_CAP=${EOS_CAP:-4096}
 mkdir -p "$OUT" "$S/logs" "$SIMRESULTS"
 [ -s "$S/$K/policy_arrivals.jsonl" ] || $PY "$HERE/policy_arrivals.py" "$S/$K" "$S/$K/policy_arrivals.jsonl"
 SIMOUT_F=$OUT/${K}_policy_${TAG}.jsonl; STATUS_F=$OUT/${K}_status_${TAG}.jsonl; D=$SIMRESULTS/${RUN}__sim_${TAG}
 [ -e "$SIMOUT_F" ] && { echo "refusing to overwrite $SIMOUT_F"; exit 1; }
 [ -e "$D" ] && { echo "refusing to overwrite $D"; exit 1; }
-cd "$S/blis-inputs"
+cd "$SIMIN"
 BLIS_V012_FREE_ORDER=1 BLIS_EOS_FINISH_CAP=$EOS_CAP BLIS_STEP_MODEL=$STEP BLIS_ZERO_HOST_OVERHEADS=1 BLIS_RESERVE_FULL_ISL=0 \
 BLIS_POLICY_STATUS_LOG=$STATUS_F BLIS_POLICY_ARRIVALS=$S/$K/policy_arrivals.jsonl BLIS_POLICY_HOST="$HOST @$ARGS --sim-profiling-dir $PROF 2>$S/logs/simhost_${TAG}_${K}.err" \
 BLIS_POLICY_RETRY_MS=$RETRY BLIS_POLICY_WAIT_MS=$WAIT BLIS_POLICY_OUT=$SIMOUT_F \
@@ -48,6 +50,7 @@ json.dump({"SIMULATION": True, "kind": "policy-in-the-loop (EXP-181)", "measured
            "simhost_md5": md5("$HOST"), "scheduler_args": open("$ARGS").read().split(),
            "gateway_retry_ms": $RETRY, "gateway_wait_ms": $WAIT, "scenario": "$SCEN", "num_instances": $N,
            "step_model": "$STEP", "step_model_md5": md5("$STEP"), "profiling_dir": "$PROF",
+           "scenario_md5": md5("$SIMIN/scen/$SCEN"), "args_md5": md5("$ARGS"),
            "env": {"BLIS_V012_FREE_ORDER": "1", "BLIS_EOS_FINISH_CAP": "$EOS_CAP", "BLIS_ZERO_HOST_OVERHEADS": "1",
                    "BLIS_RESERVE_FULL_ISL": "0"},
            "arrivals_md5": md5("$S/$K/policy_arrivals.jsonl"), "policy_out": "$SIMOUT_F", "policy_out_md5": md5("$SIMOUT_F"),

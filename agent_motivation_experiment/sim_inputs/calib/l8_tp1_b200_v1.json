@@ -1,0 +1,12 @@
+{
+ "source": "EXP-182 8B TP1 B200 vLLM 0.12.1+Llumnix (api-server-count 4, max-num-seqs 4096), 2026-11-27; fit on pure-decode and prefill-only cells, target = step GPU time",
+ "coef": {
+  "c0_ms": 3.5765685709998603,
+  "per_decode_req": 0.005708924796307236,
+  "per_1k_decode_ctx": 0.018322500563966403,
+  "per_req_above_256": 0.007405706545445637,
+  "per_prefill_token": 0.009416030753895953,
+  "per_1M_prefill_attn": 0.4873998017243538,
+  "prefill_step_fixed": 2.60921204324402
+ }
+}
