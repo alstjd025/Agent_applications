@@ -49,7 +49,7 @@ def label(df, cells):
     df["cell"] = -1
     df["phase"] = ""
     for c in cells:
-        if c["kind"] in ("decode", "mixed") and c.get("t_all_first"):
+        if c["kind"] in ("decode", "mixed", "shared", "hetero") and c.get("t_all_first"):
             m = (df.s0 >= c["t_all_first"]) & (df.u0 <= c["t_window_end"])
             df.loc[m, "cell"] = c["i"]
             df.loc[m, "phase"] = c["kind"]

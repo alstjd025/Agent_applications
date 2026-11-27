@@ -45,6 +45,8 @@ async def main(a):
         for line in f:
             r = json.loads(line)
             lo = a.start_min * 60e6
+            if a.inst is not None and r["inst"] != a.inst:
+                continue
             if lo <= r["arrival_us"] < lo + a.minutes * 60e6:
                 r["arrival_us"] -= int(lo)
                 reqs.append(r)
@@ -52,7 +54,7 @@ async def main(a):
     conn = aiohttp.TCPConnector(limit=0)
     async with aiohttp.ClientSession(connector=conn, timeout=aiohttp.ClientTimeout(total=None)) as s:
         with open(a.out, "w") as out:
-            t0 = time.monotonic() + 2.0
+            t0 = a.t0_ns / 1e9 if a.t0_ns else time.monotonic() + 2.0
             out.write(json.dumps({"t0_monotonic_ns": int(t0 * 1e9), "start_min": a.start_min}) + "\n")
             await asyncio.gather(*(one(s, f"http://{a.ip}:{8000 + r['inst']}", a.model, r, t0, out) for r in reqs))
     print("done", flush=True)
@@ -64,6 +66,8 @@ if __name__ == "__main__":
     ap.add_argument("--model", required=True)
     ap.add_argument("--pinned", required=True)
     ap.add_argument("--start-min", type=float, default=0)
+    ap.add_argument("--inst", type=int, default=None, help="only this instance's requests (one process per engine)")
+    ap.add_argument("--t0-ns", type=int, default=None, help="shared start (time.monotonic_ns) so per-engine processes stay aligned")
     ap.add_argument("--minutes", type=float, default=15)
     ap.add_argument("--out", required=True)
     asyncio.run(main(ap.parse_args()))

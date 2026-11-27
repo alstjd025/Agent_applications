@@ -15,6 +15,12 @@ Cell kinds (one JSON object per line in the plan file):
            then a request with that prefix plus P new tokens and max_tokens 2.
   mixed    {"kind":"mixed","n":N,"ctx":L,"p":P,"interval_s":T,"window_s":30}
            a decode background as above plus a P-token prefill request every T seconds.
+  shared   {"kind":"shared","n":N,"prefix":S,"uniq":U,"window_s":20}
+           a warm-up request puts an S-token prefix in the prefix cache; then N streams whose prompts
+           are that prefix plus U tokens of their own. The batch reads N x (S + U) logical context
+           tokens from about S + N x U physical ones (EXP-180 third round).
+  hetero   {"kind":"hetero","n":N,"ctx_lo":A,"ctx_hi":B,"window_s":20}
+           N streams with prompt lengths drawn uniformly from [A, B], no shared prefix.
   chain    {"kind":"chain","turns":K,"first":F,"step":S,"out":O}
            one session: turn i sends the previous turn's prompt plus S new tokens (prefix reuse as in
            an agentic transcript), O output tokens per turn.
@@ -104,10 +110,12 @@ def prompt(rng, n):
     return [rng.randrange(VOCAB_LO, VOCAB_HI) for _ in range(n)]
 
 
-async def decode_background(eng, rng, n, ctx, first_timeout=600):
+async def decode_background(eng, rng, n, ctx, first_timeout=600, prompts=None):
     st = {"tokens": 0, "errors": 0}
     evts = [asyncio.Event() for _ in range(n)]
-    tasks = [asyncio.create_task(eng.stream_until_cancelled(prompt(rng, ctx), 6000, e, st)) for e in evts]
+    if prompts is None:
+        prompts = [prompt(rng, ctx) for _ in range(n)]
+    tasks = [asyncio.create_task(eng.stream_until_cancelled(p, 6000, e, st)) for p, e in zip(prompts, evts)]
     t_all = None
     try:
         await asyncio.wait_for(asyncio.gather(*(e.wait() for e in evts)), first_timeout)
@@ -128,6 +136,24 @@ async def run_cell(eng, cell, rng):
     k = cell["kind"]
     if k == "decode":
         tasks, st, t_all = await decode_background(eng, rng, cell["n"], cell["ctx"])
+        row["t_all_first"] = t_all
+        a = await eng.itl_counter()
+        await asyncio.sleep(cell.get("window_s", 20))
+        row["t_window_end"] = now()
+        b = await eng.itl_counter()
+        if None not in a + b and b[1] > a[1]:
+            row["engine_itl_ms"] = (b[0] - a[0]) / (b[1] - a[1]) * 1e3
+        await stop(tasks)
+        row.update(stream_tokens=st["tokens"], errors=st["errors"])
+    elif k in ("shared", "hetero"):
+        if k == "shared":
+            pre = prompt(rng, cell["prefix"])
+            await eng.complete(pre, 1)
+            await eng.idle()
+            prompts = [pre + prompt(rng, cell["uniq"]) for _ in range(cell["n"])]
+        else:
+            prompts = [prompt(rng, rng.randint(cell["ctx_lo"], cell["ctx_hi"])) for _ in range(cell["n"])]
+        tasks, st, t_all = await decode_background(eng, rng, cell["n"], 0, prompts=prompts)
         row["t_all_first"] = t_all
         a = await eng.itl_counter()
         await asyncio.sleep(cell.get("window_s", 20))
