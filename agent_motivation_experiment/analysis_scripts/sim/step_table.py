@@ -1,4 +1,4 @@
-"""Turn EXP-180 step logs and cell logs into one table of measured steps (EXP-180).
+"""Turn SIM-02 step logs and cell logs into one table of measured steps (SIM-02).
 
 For every step a StepProfileScheduler logged: which cell and phase it fell in (pure decode inside a
 decode window, prefill-only inside a prefill cell, mixed inside a mixed window), its batch shape,

@@ -1,4 +1,4 @@
-"""Build the arrival file for a policy-in-the-loop simulation from a reconstructed run (EXP-181).
+"""Build the arrival file for a policy-in-the-loop simulation from a reconstructed run (SIM-03).
 
 Unlike pinned_input.py, every trace arrival is written, including those the measured scheduler
 rejected, because the simulated policy decides again. A request reaches the scheduler at its

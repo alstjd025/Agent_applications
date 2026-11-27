@@ -1,4 +1,4 @@
-"""Replay a measured run's per-instance requests straight onto the engines (EXP-180).
+"""Replay a measured run's per-instance requests straight onto the engines (SIM-02).
 
 Reads a BLIS pinned-replay input (pinned_input.py: id, inst, arrival_us at the scheduler decision,
 exact prompt token ids, output length) and sends every request whose arrival falls before --minutes

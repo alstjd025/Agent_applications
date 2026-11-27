@@ -1,4 +1,4 @@
-"""Compare engine steps logged during an engine-level replay with the fitted step-time model (EXP-180).
+"""Compare engine steps logged during an engine-level replay with the fitted step-time model (SIM-02).
 
 For each engine: every logged step inside the replay window, its batch features, the measured
 output-to-output interval (gap), the GPU-side time (gpu), the part of the gap the GPU waited for

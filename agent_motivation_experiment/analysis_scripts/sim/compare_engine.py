@@ -1,4 +1,4 @@
-"""Engine-level comparison of a BLIS pinned replay against the measured run (EXP-179).
+"""Engine-level comparison of a BLIS pinned replay against the measured run (SIM-01).
 
 Per class: first-token time and mean time per output token (p50, p90), measured from the engine
 arrival (scheduler decision) so the client-to-scheduler delay, identical in both, is left out.

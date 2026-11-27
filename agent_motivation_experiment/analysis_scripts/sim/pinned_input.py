@@ -1,4 +1,4 @@
-"""Write the BLIS pinned-replay input for one reconstructed run (EXP-179).
+"""Write the BLIS pinned-replay input for one reconstructed run (SIM-01).
 
 Reads <reqdir>/requests.jsonl.gz and the token table build_requests.py wrote, and writes one JSON
 line per routed request: {"id", "inst", "arrival_us", "input", "output_len"}. The engine-side

@@ -1,4 +1,4 @@
-"""Score a run directory with the dashboard's definitions (ladder95, per-class denominators) (EXP-179).
+"""Score a run directory with the dashboard's definitions (ladder95, per-class denominators) (SIM-01).
 
 Calls score_run exactly as dashboard/sources/scoring.py:_work does and repeats its per-class
 arithmetic, so a simulated run and a measured run are scored by the same code. Writes nothing

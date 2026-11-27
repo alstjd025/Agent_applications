@@ -1,4 +1,4 @@
-"""Controlled batch-shape load for calibrating the BLIS step-time model (EXP-180).
+"""Controlled batch-shape load for calibrating the BLIS step-time model (SIM-02).
 
 Sends requests straight to one vLLM engine port (no gateway, no cluster scheduler) with prompts
 given as token ids, so the batch the engine runs is set by the cell, not by a workload. Prompts
@@ -18,7 +18,7 @@ Cell kinds (one JSON object per line in the plan file):
   shared   {"kind":"shared","n":N,"prefix":S,"uniq":U,"window_s":20}
            a warm-up request puts an S-token prefix in the prefix cache; then N streams whose prompts
            are that prefix plus U tokens of their own. The batch reads N x (S + U) logical context
-           tokens from about S + N x U physical ones (EXP-180 third round).
+           tokens from about S + N x U physical ones (SIM-02 third round).
   hetero   {"kind":"hetero","n":N,"ctx_lo":A,"ctx_hi":B,"window_s":20}
            N streams with prompt lengths drawn uniformly from [A, B], no shared prefix.
   chain    {"kind":"chain","turns":K,"first":F,"step":S,"out":O}

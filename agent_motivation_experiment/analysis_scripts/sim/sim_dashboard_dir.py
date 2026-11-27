@@ -1,4 +1,4 @@
-"""Write a policy-in-the-loop simulation as a run directory the dashboard reads like a measured run (EXP-181).
+"""Write a policy-in-the-loop simulation as a run directory the dashboard reads like a measured run (SIM-03).
 
 The directory is a SIMULATION. Its name ends in `__sim_<tag>`, it holds `sim_manifest.json`, its
 run_config.json carries a "simulation" block, and every line this script writes into server_metrics/

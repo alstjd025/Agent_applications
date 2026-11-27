@@ -1,4 +1,4 @@
-"""Turn a BLIS pinned-replay output into a run directory the existing ladder95 scorer reads (EXP-179).
+"""Turn a BLIS pinned-replay output into a run directory the existing ladder95 scorer reads (SIM-01).
 
 The simulated run keeps every client-side fact of the measured run that the replay does not model
 -- which requests were sent, when, and which were rejected or cut at the end -- and replaces the

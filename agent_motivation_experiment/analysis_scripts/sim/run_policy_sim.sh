@@ -1,5 +1,5 @@
 #!/bin/bash
-# [SIM] One policy-in-the-loop simulation of a measured run, from request table to ladder95 score (EXP-181).
+# [SIM] One policy-in-the-loop simulation of a measured run, from request table to ladder95 score (SIM-03).
 #
 # The real Llumnix policy code runs in the simulation host (cmd/simhost on feat/simhost) with the flags the
 # measured run's scheduler started with; BLIS runs the engines with the vLLM 0.12 settings and the fitted
@@ -45,7 +45,7 @@ python3 - "$D" <<EOF
 import hashlib, json, os, subprocess, sys
 md5 = lambda p: hashlib.md5(open(p, 'rb').read()).hexdigest()
 git = lambda d: subprocess.run(['git', '-C', d, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
-json.dump({"SIMULATION": True, "kind": "policy-in-the-loop (EXP-181)", "measured_run": "$RUN", "key": "$K",
+json.dump({"SIMULATION": True, "kind": "policy-in-the-loop (SIM-03)", "measured_run": "$RUN", "key": "$K",
            "blis_md5": md5("$BLIS"), "blis_commit": git(os.path.dirname(os.path.dirname("$BLIS"))),
            "simhost_md5": md5("$HOST"), "scheduler_args": open("$ARGS").read().split(),
            "gateway_retry_ms": $RETRY, "gateway_wait_ms": $WAIT, "scenario": "$SCEN", "num_instances": $N,

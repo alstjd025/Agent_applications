@@ -1,4 +1,4 @@
-"""Turn a policy-in-the-loop simulation into a run directory the ladder95 scorer reads (EXP-181).
+"""Turn a policy-in-the-loop simulation into a run directory the ladder95 scorer reads (SIM-03).
 
 The simulated policy's decision replaces the measured one: a request it rejected (or held past the
 gateway's wait timeout) is written as rejected; a request it routed gets the simulated token times.
