@@ -107,3 +107,17 @@ trace 확장은 (나) 독립 사용자 집단 겹치기, FluidServe는 v0.61의 
 
 chat을 맡은 인스턴스에 chat이 더 많이 쌓여 토큰 간격이 예산(50 ms)을 넘는다. 4대에서도 이미 넘고(59.8 ms), 32대에서 더 넘는다. 남은 물음은 **PolyServe의 admission(예측한 반복 시간이
 예산의 0.9배 이하일 때만 받는다)이 왜 큰 함대에서 더 많이 받는가**다. PolyServe 내부 값(배치 단계별 횟수, 거절 사유, tier별 인스턴스 수)을 기록하는 run으로 확인한다.
+
+## 무효 처리 — 첫 PolyServe 결과 전부 (2026-11-29 16시 반)
+
+**무엇이 틀렸나**: 두 정책에 같은 입력을 주려고 D3(FluidServe) run의 요청 표를 바탕으로 썼는데, 요청 표에는 그 run의 클라이언트가 보낸 **SLO 헤더 값**이 들어 있다.
+FluidServe run의 설정은 swe에 **25**를 적는다 — FluidServe에서는 클래스 이름표이고 실제 예산 75 ms는 `--fluidserve-class-budgets 25:decode:75`로 따로 준다. PolyServe는 요청의 토큰당 예산을
+그대로 tier로 쓰므로 swe를 **25 ms tier(가장 빡빡한 tier)**로 처리했다. PolyServe 내부 값에서 tier "25"가 인스턴스의 약 절반을 차지한 것과, lazy promotion(더 빡빡한 tier로만 올라간다)이
+chat을 swe 인스턴스로 올린 것이 이 때문이다. 두 표는 이 값 하나만 다르다(chat 5000/50, deepresearch 10000/100은 같다).
+- **무효**: 위 결과 표의 PolyServe 네 줄, "PolyServe가 함대 크기에 따라 나빠진다", 그 원인 분석(클래스 섞임 → chat 과밀), 입력 바탕 확인의 "PolyServe 48.7 대 52.8". 이 run들은
+  `ms_dev/data/excluded_runs.tsv`에 넣었다. **v0.62 결과는 영향이 없다**(FluidServe에는 25가 맞는 값이다). SIM-03·SIM-05의 PolyServe는 PolyServe run 자신의 표를 써서 영향이 없다.
+- **재실행**: 요청 내용은 같고 swe의 SLO만 75로 둔 입력 `sim06_k{1,2,4,8}poly`(policy_arrivals의 swe `tpot_slo_ms` 25 → 75, 요청 표의 `tbt_slo_ms`도), tag `v6s75`, PolyServe 내부 값 기록.
+- **다음부터**: 정책마다 클라이언트가 보내는 SLO 표기가 다르다. 한 run의 요청 표를 다른 정책에 쓸 때는 그 정책의 run_config `slo`로 SLO 필드를 바꾼다.
+
+**결정 시간(정책 계산만, 32대 v0.62)**: 정책 host 안에서 `Schedule` 호출만 잰 값 p50 0.249 ms, p90 0.446, p99 0.867, 합계 748 s(한 시간 trace 3,660 s 동안, 코어 하나의 약 20 %).
+호출 전체(요청 JSON 해석 포함)는 p50 0.763 ms, 합계 2,071 s — 대부분이 시뮬레이터 쪽 JSON 비용이다. 새 바이너리의 결정은 이전 32대 run과 바이트 단위로 같다.
