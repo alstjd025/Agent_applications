@@ -20,7 +20,8 @@ Writes
       repeated per population with task_id + "__t<j>" and start/end shifted by the new arrival time.
       It is NOT a measurement; run_config.json says so.
 
-usage: scale_trace.py <base_reqdir> <base_run_dir> <trace_plan.json> <k> <out_reqdir> <frame_dir> [--seed0 6000]
+usage: scale_trace.py <base_reqdir> <base_run_dir> <trace_plan.json> <k> <out_reqdir> <frame_dir> [--seed0 6000] [--frame-only]
+  --frame-only: rebuild only the frame (same seeds, same shifts) for an existing out_reqdir
 """
 import csv
 import gzip
@@ -50,9 +51,10 @@ def insert_marker(tokens, marker):
     return tokens[:1] + marker + tokens[1:]   # no user header: right after BOS
 
 
-def main(base_reqdir, base_run, plan_path, k, out_reqdir, frame, seed0=6000):
+def main(base_reqdir, base_run, plan_path, k, out_reqdir, frame, seed0=6000, frame_only=False):
     k = int(k)
-    os.makedirs(out_reqdir, exist_ok=False)
+    if not frame_only:
+        os.makedirs(out_reqdir, exist_ok=False)
     os.makedirs(os.path.join(frame, "server_metrics"), exist_ok=False)
     edges, cum = cumulative_intensity(json.load(open(plan_path)))
     rows = [json.loads(x) for x in gzip.open(f"{base_reqdir}/requests.jsonl.gz", "rt")]
@@ -68,6 +70,8 @@ def main(base_reqdir, base_run, plan_path, k, out_reqdir, frame, seed0=6000):
     tk = Tokenizer.from_file(TOKENIZER)
     markers = {j: tk.encode(f"[tenant {j}]\n", add_special_tokens=False).ids for j in range(1, k)}
 
+    if frame_only:
+        return write_frame(base_run, frame, rows, new_t, k, base_reqdir, seed0)
     # arrivals
     n = 0
     with open(f"{base_reqdir}/policy_arrivals.jsonl") as fi, open(f"{out_reqdir}/policy_arrivals.jsonl", "w") as fo:
@@ -96,11 +100,20 @@ def main(base_reqdir, base_run, plan_path, k, out_reqdir, frame, seed0=6000):
                     q["arrival_s"] = float(new_t[j][i])
                     for f in ("client_start_epoch", "sched_arrival_s"):
                         if q.get(f) is not None:
-                            q[f] = float(q[f]) + d
+                            q[f] = float(float(q[f]) + d)
                     q["tenant"] = j
                 fo.write(json.dumps(q) + "\n")
 
-    # synthetic frame
+    write_frame(base_run, frame, rows, new_t, k, base_reqdir, seed0)
+    json.dump({"populations": k, "arrivals": n, "base_rows": len(rows), "seed0": seed0, "markers": markers,
+               "drift_end_s": {j: float(new_t[j][-1] - rows[-1]["arrival_s"]) for j in range(1, k)}},
+              open(f"{out_reqdir}/summary.json", "w"), indent=1)
+    print(f"{k} populations, {n} arrivals -> {out_reqdir}; frame {frame}")
+
+
+def write_frame(base_run, frame, rows, new_t, k, base_reqdir, seed0):
+    """The synthetic measured-run frame: base rows per population, task_id + "__t<j>", times shifted."""
+    shift = {(rows[i]["task_id"], j): float(new_t[j][i] - rows[i]["arrival_s"]) for j in range(k) for i in range(len(rows))}
     with open(f"{base_run}/metrics.csv", newline="") as fi:
         reader = csv.DictReader(fi)
         fields = reader.fieldnames
@@ -123,7 +136,7 @@ def main(base_reqdir, base_run, plan_path, k, out_reqdir, frame, seed0=6000):
                     q["task_id"] = f"{r['task_id']}__t{j}"
                 for f in ("start_time", "end_time"):
                     if q.get(f):
-                        q[f] = repr(float(q[f]) + d)
+                        q[f] = repr(float(float(q[f]) + d))   # plain float: repr of a numpy float is "np.float64(...)"
                 w.writerow(q)
     cfg = json.load(open(f"{base_run}/run_config.json"))
     cfg["synthetic"] = {"NOT_A_MEASUREMENT": True, "kind": "SIM-06 scaled trace frame", "populations": k,
@@ -131,12 +144,9 @@ def main(base_reqdir, base_run, plan_path, k, out_reqdir, frame, seed0=6000):
     json.dump(cfg, open(f"{frame}/run_config.json", "w"), indent=1)
     with open(f"{base_run}/server_metrics/gateway.jsonl") as fi, open(f"{frame}/server_metrics/gateway.jsonl", "w") as fo:
         fo.write(fi.readline())
-    json.dump({"populations": k, "arrivals": n, "base_rows": len(rows), "seed0": seed0, "markers": markers,
-               "drift_end_s": {j: float(new_t[j][-1] - rows[-1]["arrival_s"]) for j in range(1, k)}},
-              open(f"{out_reqdir}/summary.json", "w"), indent=1)
-    print(f"{k} populations, {n} arrivals -> {out_reqdir}; frame {frame}")
+    print(f"frame {frame}: {k} populations")
 
 
 if __name__ == "__main__":
     s0 = int(sys.argv[sys.argv.index("--seed0") + 1]) if "--seed0" in sys.argv else 6000
-    main(*sys.argv[1:7], seed0=s0)
+    main(*sys.argv[1:7], seed0=s0, frame_only="--frame-only" in sys.argv)

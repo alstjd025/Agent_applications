@@ -30,6 +30,8 @@ EOS_CAP=${EOS_CAP:-4096}
 mkdir -p "$OUT" "$S/logs" "$SIMRESULTS"
 [ -s "$S/$K/policy_arrivals.jsonl" ] || $PY "$HERE/policy_arrivals.py" "$S/$K" "$S/$K/policy_arrivals.jsonl"
 SIMOUT_F=$OUT/${K}_policy_${TAG}.jsonl; STATUS_F=$OUT/${K}_status_${TAG}.jsonl; D=$SIMRESULTS/${RUN}__sim_${TAG}
+# POSTPROCESS_ONLY=1: the simulation already ran (its policy and status outputs exist); only build the run directory and score
+if [ -z "${POSTPROCESS_ONLY:-}" ]; then
 [ -e "$SIMOUT_F" ] && { echo "refusing to overwrite $SIMOUT_F"; exit 1; }
 [ -e "$D" ] && { echo "refusing to overwrite $D"; exit 1; }
 cd "$SIMIN"
@@ -38,6 +40,8 @@ BLIS_POLICY_STATUS_LOG=$STATUS_F BLIS_POLICY_ARRIVALS=$S/$K/policy_arrivals.json
 BLIS_POLICY_RETRY_MS=$RETRY BLIS_POLICY_WAIT_MS=$WAIT BLIS_POLICY_OUT=$SIMOUT_F \
   $BLIS replay --scenarios scen --scenario "$SCEN" --num-instances "$N" --trace-header dummy.yaml --trace-data dummy.csv \
   --horizon 100000000000 > "$S/logs/blis_${TAG}_${K}.log" 2>&1 || { echo "$K BLIS failed:"; tail -n 5 "$S/logs/blis_${TAG}_${K}.log"; exit 1; }
+fi
+[ -s "$SIMOUT_F" ] || { echo "no simulation output $SIMOUT_F"; exit 1; }
 grep -E "policy sim:|fatal|panic" "$S/logs/blis_${TAG}_${K}.log" | sed "s/^/$K /"
 cd "$HERE"
 $PY sim_dashboard_dir.py "$RES/$RUN" "$S/$K" "$SIMOUT_F" "$STATUS_F" "$ARGS" "$D"
