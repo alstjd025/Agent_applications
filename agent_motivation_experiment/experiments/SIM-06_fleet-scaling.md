@@ -114,8 +114,8 @@ chat을 맡은 인스턴스에 chat이 더 많이 쌓여 토큰 간격이 예산
 FluidServe run의 설정은 swe에 **25**를 적는다 — FluidServe에서는 클래스 이름표이고 실제 예산 75 ms는 `--fluidserve-class-budgets 25:decode:75`로 따로 준다. PolyServe는 요청의 토큰당 예산을
 그대로 tier로 쓰므로 swe를 **25 ms tier(가장 빡빡한 tier)**로 처리했다. PolyServe 내부 값에서 tier "25"가 인스턴스의 약 절반을 차지한 것과, lazy promotion(더 빡빡한 tier로만 올라간다)이
 chat을 swe 인스턴스로 올린 것이 이 때문이다. 두 표는 이 값 하나만 다르다(chat 5000/50, deepresearch 10000/100은 같다).
-- **무효**: 위 결과 표의 PolyServe 네 줄, "PolyServe가 함대 크기에 따라 나빠진다", 그 원인 분석(클래스 섞임 → chat 과밀), 입력 바탕 확인의 "PolyServe 48.7 대 52.8". 이 run들은
-  `ms_dev/data/excluded_runs.tsv`에 넣었다. **v0.62 결과는 영향이 없다**(FluidServe에는 25가 맞는 값이다). SIM-03·SIM-05의 PolyServe는 PolyServe run 자신의 표를 써서 영향이 없다.
+- **무효**: 위 결과 표의 PolyServe 네 줄, "PolyServe가 함대 크기에 따라 나빠진다", 그 원인 분석(클래스 섞임 → chat 과밀), 입력 바탕 확인의 "PolyServe 48.7 대 52.8". 이 run 디렉토리 넷은
+  대시보드가 읽지 않는 `/NHNHOME/nxclab_simreplay/sim_results_invalid/`로 옮겼다(제외 목록은 부분 문자열로 맞추므로 재실행 run `…__sim_v6s75`까지 걸린다). **v0.62 결과는 영향이 없다**(FluidServe에는 25가 맞는 값이다). SIM-03·SIM-05의 PolyServe는 PolyServe run 자신의 표를 써서 영향이 없다.
 - **재실행**: 요청 내용은 같고 swe의 SLO만 75로 둔 입력 `sim06_k{1,2,4,8}poly`(policy_arrivals의 swe `tpot_slo_ms` 25 → 75, 요청 표의 `tbt_slo_ms`도), tag `v6s75`, PolyServe 내부 값 기록.
 - **다음부터**: 정책마다 클라이언트가 보내는 SLO 표기가 다르다. 한 run의 요청 표를 다른 정책에 쓸 때는 그 정책의 run_config `slo`로 SLO 필드를 바꾼다.
 
