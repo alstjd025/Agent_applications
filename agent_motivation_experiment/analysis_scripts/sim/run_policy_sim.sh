@@ -26,7 +26,7 @@ S=${SIMREPLAY:-/home/nxclab/scratch/simreplay}; OUT=${SIMOUT:-/NHNHOME/nxclab_si
 SIMRESULTS=${SIMRESULTS:-/NHNHOME/nxclab_simreplay/sim_results}
 BLIS=${BLIS_BIN:-/home/nxclab/blis/bin/blis}; HOST=${SIMHOST_BIN:-/home/nxclab/tools/staging/simhost}
 PY=${PY:-/home/nxclab/miniconda3/envs/throttle/bin/python}; export PYTHONPYCACHEPREFIX=${PYTHONPYCACHEPREFIX:-/home/nxclab/scratch/pycache}
-HERE=$(cd "$(dirname "$0")" && pwd); RES=$HERE/../../results
+HERE=$(cd "$(dirname "$0")" && pwd); RES=${RESULTS_DIR:-$HERE/../../results}  # RESULTS_DIR: where <real_run_dir_name> lives (SIM-06 synthetic frames)
 # scenario directory and trace placeholders: the versioned copies in sim_inputs/ (git, 2026-11-27)
 SIMIN=${SIMIN:-$(cd "$HERE/../../sim_inputs" && pwd)}
 EOS_CAP=${EOS_CAP:-4096}
