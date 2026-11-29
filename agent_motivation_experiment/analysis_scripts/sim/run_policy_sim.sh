@@ -5,9 +5,6 @@
 # measured run's scheduler started with; BLIS runs the engines with the vLLM 0.12 settings and the fitted
 # step-time model. Every simulated arrival is decided again by the policy (no measured routing is reused).
 #
-# Optional step-time jitter (SIM-05): BLIS_STEP_NOISE="sigma,phi" and BLIS_STEP_NOISE_SEED in the environment are passed
-# to BLIS and recorded in sim_manifest.json.
-#
 # usage: run_policy_sim.sh <key> <real_run_dir_name> <args_file> <retry_ms> <wait_ms> <scenario.yaml> \
 #                          <num_instances> <step_model.json> <profiling_dir> <tag>
 #   key         request table under $SIMREPLAY/<key> (build_requests.py / build_prompts.py)
@@ -55,8 +52,7 @@ json.dump({"SIMULATION": True, "kind": "policy-in-the-loop (SIM-03)", "measured_
            "step_model": "$STEP", "step_model_md5": md5("$STEP"), "profiling_dir": "$PROF",
            "scenario_md5": md5("$SIMIN/scen/$SCEN"), "args_md5": md5("$ARGS"),
            "env": {"BLIS_V012_FREE_ORDER": "1", "BLIS_EOS_FINISH_CAP": "$EOS_CAP", "BLIS_ZERO_HOST_OVERHEADS": "1",
-                   "BLIS_RESERVE_FULL_ISL": "0",
-                   "BLIS_STEP_NOISE": "${BLIS_STEP_NOISE:-}", "BLIS_STEP_NOISE_SEED": "${BLIS_STEP_NOISE_SEED:-}"},
+                   "BLIS_RESERVE_FULL_ISL": "0"},
            "arrivals_md5": md5("$S/$K/policy_arrivals.jsonl"), "policy_out": "$SIMOUT_F", "policy_out_md5": md5("$SIMOUT_F"),
            "status_log": "$STATUS_F", "created": __import__("time").strftime("%Y-%m-%d %H:%M:%S")},
           open(sys.argv[1] + "/sim_manifest.json", "w"), indent=1)
