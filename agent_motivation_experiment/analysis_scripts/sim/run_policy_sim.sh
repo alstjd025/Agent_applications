@@ -40,7 +40,7 @@ BLIS_V012_FREE_ORDER=1 BLIS_EOS_FINISH_CAP=$EOS_CAP BLIS_STEP_MODEL=$STEP BLIS_Z
 BLIS_POLICY_STATUS_LOG=$STATUS_F BLIS_POLICY_ARRIVALS=$S/$K/policy_arrivals.jsonl BLIS_POLICY_HOST="$HOST @$ARGS --sim-profiling-dir $PROF 2>$S/logs/simhost_${TAG}_${K}.err" \
 BLIS_POLICY_RETRY_MS=$RETRY BLIS_POLICY_WAIT_MS=$WAIT BLIS_POLICY_OUT=$SIMOUT_F \
   $BLIS replay --scenarios scen --scenario "$SCEN" --num-instances "$N" --trace-header dummy.yaml --trace-data dummy.csv \
-  --horizon 100000000000 > "$S/logs/blis_${TAG}_${K}.log" 2>&1
+  --horizon 100000000000 > "$S/logs/blis_${TAG}_${K}.log" 2>&1 || { echo "$K BLIS failed:"; tail -n 5 "$S/logs/blis_${TAG}_${K}.log"; exit 1; }
 grep -E "policy sim:|fatal|panic" "$S/logs/blis_${TAG}_${K}.log" | sed "s/^/$K /"
 cd "$HERE"
 $PY sim_dashboard_dir.py "$RES/$RUN" "$S/$K" "$SIMOUT_F" "$STATUS_F" "$ARGS" "$D"
