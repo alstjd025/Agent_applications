@@ -1,0 +1,27 @@
+# The InferencePool and InferenceObjective of the measured llm-d runs (deploy/llmd/pathb.yaml), as the simulated
+# router reads them (SIM-08). Measured: pool llmd-engines selecting the engine pod, four target ports; every client
+# request named the objective "sheddable" (priority -1) so that latency-slo-admitter may reject it. Here each
+# simulated instance is its own pod with port 8000 and the pool selects them by the label the scenario's pool sets.
+apiVersion: inference.networking.k8s.io/v1
+kind: InferencePool
+metadata:
+  name: llmd-engines
+spec:
+  selector:
+    matchLabels:
+      llumnix.io/infer-type: neutral
+  targetPorts:
+  - number: 8000
+  endpointPickerRef:
+    name: llmd-epp
+    port:
+      number: 9002
+---
+apiVersion: llm-d.ai/v1
+kind: InferenceObjective
+metadata:
+  name: sheddable
+spec:
+  priority: -1
+  poolRefs:
+  - name: llmd-engines

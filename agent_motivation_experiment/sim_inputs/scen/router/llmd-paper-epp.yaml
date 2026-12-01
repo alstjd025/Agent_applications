@@ -1,0 +1,43 @@
+# llm-d EPP configuration of the measured llm-d runs (arm llmdslot75): the config.yaml of
+# deploy/llmd/epp-config-slo.yaml (upstream predicted-latency-slo.values.yaml plugin block), with ONE change (SIM-08):
+# the default profile no longer lists predicted-latency-producer. The measured EPP (llm-d-router 644a8856, 2026-08-29)
+# accepted a data producer in a profile; the simulated router (fork of v1.0.0) runs producers outside the profiles and
+# refuses one inside ("must implement Filter, Scorer, or Picker"); its own chart lists the same plugins in the same
+# order without it (config/charts/routerlib/templates/_config.yaml).
+apiVersion: llm-d.ai/v1alpha1
+kind: EndpointPickerConfig
+plugins:
+  - type: approx-prefix-cache-producer
+    parameters:
+      # Upstream uses 262144 for a 256K-context agentic case. Our longest
+      # prompts are the swe transcripts at roughly 5.6k input tokens and the
+      # engine's max-model-len is 40960, so the chart default range is more
+      # than enough and a smaller value costs less CPU per request.
+      maxPrefixTokensToMatch: 65536
+  - type: predicted-latency-producer
+    parameters:
+      streamingMode: true
+  - type: prefix-cache-affinity-filter
+    name: strict-affinity-filter
+    parameters:
+      affinityThreshold: 0.99
+      ttftSource: latencyPredictor
+      maxTTFTPenaltyMs: 5000
+  - type: prefix-cache-affinity-filter
+    name: loose-affinity-filter
+    parameters:
+      affinityThreshold: 0.8
+      ttftSource: latencyPredictor
+      maxTTFTPenaltyMs: 5000
+  - type: latency-scorer
+  - type: weighted-random-picker
+  - type: slo-headroom-tier-filter
+  - type: latency-slo-admitter
+schedulingProfiles:
+  - name: default
+    plugins:
+      - pluginRef: strict-affinity-filter
+      - pluginRef: slo-headroom-tier-filter
+      - pluginRef: loose-affinity-filter
+      - pluginRef: latency-scorer
+      - pluginRef: weighted-random-picker
