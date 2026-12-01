@@ -48,8 +48,8 @@ D0(메모리 판정 정의도 다름, 1회) 70.85 대 A(2회) 88.41 / 88.64. 70B
 
 지표: 모든 도착, admitted, 거절률, token goodput, 클래스별 모든 도착·admitted·거절률, preemption(시뮬 안에서는 같은 입력이므로 두 arm 사이 비교 가능).
 "다르다" = |두 arm의 차이| > 문턱. 문턱은 한 시간 trace 기준 모든 도착·거절률·클래스별 모든 도착 4점, admitted·클래스별 admitted 1점, goodput 5 %.
-결정론 1회이므로 반복 범위는 0으로 두되, **SIM-04 후속의 경고(닫힌 고리 정책은 burst에서 1 % 차이로 갈라질 수 있다)를 따라, 차이가 문턱의 2배 안이면 "잠정"으로 적고**
-식을 ±1 % 흔든 추가 run(SIM-04에서 쓴 방법)을 사용자에게 제안한다(실행은 사용자 결정 뒤).
+결정론 1회이므로 반복 범위는 0으로 둔다. SIM-04 후속의 관찰(닫힌 고리 정책은 순간 몰림 구간에서 1 % 차이로 갈라질 수 있다)이 있으므로, 차이가 문턱의 2배 안이면 "잠정"으로 적는다.
+(정정, 2026-12-01 실행 전: 처음에는 여기에 "식을 ±1 % 흔든 추가 run을 제안한다"를 적었으나 지웠다. 시뮬레이션은 결정론으로 둔다는 사용자 지시(2026-11-29)에 어긋나는 방법 추가라서다.)
 
 예상과 반증:
 - **8B 표준**: `v62no5`의 모든 도착이 대조보다 4점 넘게 낮을 것이다(근거: T 76.47·D0 70.85 대 D3 88.83 / 89.53). 차이가 4점 이하이면 "8B에서 판정 5가 모든 도착을 올린다"는 반증된다.
@@ -65,6 +65,25 @@ D0(메모리 판정 정의도 다름, 1회) 70.85 대 A(2회) 88.41 / 88.64. 70B
 - `/home/nxclab/blis` 작업 트리, `run_llmd_sim.sh`, SIM-08 출력 이름을 건드리지 않는다. `run_policy_sim.sh`는 고치지 않고 환경 변수(`BLIS_BIN`, `SIMHOST_BIN`)로만 바이너리를 지정한다.
 - 출력 태그는 `sim09v62`, `sim09no5`로 새로 쓴다(기존 run 디렉토리와 이름이 겹치지 않는지 실행 전에 확인).
 - 동시에 3개까지, `nice 19`. 시작 시점 부하 21 / 72코어, 메모리 여유 약 2.1 TB.
+
+## 추가 조건 (2026-12-01, 실행 전, 사용자 지시)
+
+사용자 지시(2026-12-01, 어떤 결과도 나오기 전): 8B × 8에서 두 조건을 더 돌린다. 두 arm(`v62` 대조, `v62no5`) 각각 결정론 1회, 격리 규칙과 판정 규칙은 위와 같다
+(한 시간 trace 문턱 4점 / admitted 1점 / goodput 5 %, 차이가 문턱의 2배 안이면 "잠정"). 잡음을 넣거나 식을 흔든 run은 돌리지 않는다.
+
+| 조건 | 요청 표의 출처(실측 run) | 정책 인자(`sim_inputs/args/`, 새 파일) | 채점 환경 |
+|---|---|---|---|
+| 8B × 8 **절반 budget** = 제출 논문의 8B 조건(chat 2.5 s / 25 ms, deepresearch 5 s / 50 ms, swe 3.5 s / 38 ms) | v0.61 `261123_1510_exp177bhr1_fsxdual_shift62h` | 그 run의 기동 인자 그대로 `exp177bhr1_v061_8b_h.args`(`--fluidserve-class-budgets 25:decode:38,50:decode:25,100:decode:50`, 표준 budget 8B 인자와 이 줄 하나만 다르다); `v62no5`는 `--fluidserve-kv-price stockonly` 한 줄만 다른 `exp177bhr1_v061_8b_h_stockonly.args` | `FS_CHAT_TTFT_S=2.5 FS_DR_TTFT_S=5 FS_SWE_TTFT_S=3.5 FS_CHAT_TBT_MS=25 FS_DR_TBT_MS=50 FS_SWE_TBT_MS=38`(evidence §12의 절반 budget 채점, `/home/nxclab/scratch/exp176/score.py`와 같은 값) |
+| 8B × 8 **더 빡빡한 budget**(chat 2.5 s / 15 ms, deepresearch 5 s / 35 ms, swe 3.5 s / 25 ms; evidence §12.4) | v0.6 `261123_0809_exp176hr2_fsg10dl_shift62t`(같은 trace) | 8B 표준 budget의 v0.62 인자 `exp178hr1_v061_8b.args`에서 `--fluidserve-class-budgets`만 `25:decode:25,50:decode:15,100:decode:35`로 바꿔 만든 `v062_8b_tight_built.args`(어느 실측 run의 기동 인자도 아니다); `v62no5`는 `v062_8b_tight_built_stockonly.args` | `FS_CHAT_TTFT_S=2.5 FS_DR_TTFT_S=5 FS_SWE_TTFT_S=3.5 FS_CHAT_TBT_MS=15 FS_DR_TBT_MS=35 FS_SWE_TBT_MS=25` |
+
+- 요청 표는 8B 표준 budget과 같은 절차(SIM-04에서 `exp170hr1_v06_8b`를 만든 순서: `collect_output_lengths.py` → `build_prompts.py` → `build_requests.py` → `policy_arrivals.py`)로 만든다.
+  요청마다의 첫 토큰 budget(2.5 / 5 / 3.5 s)은 그 run의 워크로드 설정에서 요청 표로 들어가고, 토큰 간격 budget은 정책 인자의 `--fluidserve-class-budgets`에서 정책이 읽는다.
+- **절반 budget**: 대조 arm이 실측 v0.61 1회(모든 도착 87.43, admitted 99.80, 거절률 12.28 %, token goodput 81,883 tok/s, 클래스별 모든 도착 chat 96.8 / deepresearch 58.1 / swe 89.0;
+  evidence §13.2)를 재현하는지도 SIM-04의 문턱으로 본다(실측 1회이므로 반복 범위는 0).
+- **더 빡빡한 budget: 이 budget에는 FluidServe v0.61·v0.62의 실측 run이 없다.** 그래서 대조 arm을 실측과 대조할 수 없고, **시뮬레이터 안에서 두 arm을 비교한 결과만 뜻이 있다.**
+  도착과 출력 길이는 v0.6 run의 요청 표에서 온다(그 run에서 거절되어 관찰되지 않은 출력 길이는 같은 trace의 다른 run들에서 모은 값으로 채우는 것이 다른 조건과 같다).
+- 예상: 사용자는 두 조건의 예상을 따로 적지 않았다. 관련된 실측은 절반 budget에서 T(GPU 시간 쪽 문턱만, 1회) 87.28과 D3(두 문턱, 1회) 87.43이 같았다는 것(§13.2) 하나이고,
+  판정 5 전체를 끈 실측은 어느 budget에도 없다. 두 조건은 위의 지표별 판정 규칙으로만 읽는다.
 
 ## 결과
 
