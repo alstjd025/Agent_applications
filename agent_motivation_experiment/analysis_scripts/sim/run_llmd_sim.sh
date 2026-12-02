@@ -11,6 +11,8 @@
 #   frame  run directory the simulated run is scored against, under $RESULTS_DIR (llmd_inputs.py frame)
 # Outputs: $OUT/<key>_policy_<tag>.jsonl, $SIMRESULTS/<frame>__sim_<tag>, $SIMREPLAY/logs/score_P<tag>_<key>.json
 set -eu
+# CPU only: no process of this run may see a GPU (the cluster's GPUs are other people's; see host.py).
+export CUDA_VISIBLE_DEVICES=
 [ $# = 6 ] || { sed -n 2,14p "$0"; exit 2; }
 K=$1; RUN=$2; SCEN=$3; N=$4; STEP=$5; TAG=$6
 S=${SIMREPLAY:-/home/nxclab/scratch/simreplay}; OUT=${SIMOUT:-/NHNHOME/nxclab_simreplay/out}
@@ -30,7 +32,7 @@ cd "$SIMIN"
 BLIS_V012_FREE_ORDER=1 BLIS_EOS_FINISH_CAP=$EOS_CAP BLIS_STEP_MODEL=$STEP BLIS_ZERO_HOST_OVERHEADS=1 BLIS_RESERVE_FULL_ISL=0 \
 BLIS_POLICY_ARRIVALS=$S/$K/policy_arrivals.jsonl BLIS_POLICY_OUT=$SIMOUT_F BLIS_POLICY_ROUTER=llmd BLIS_LLMD_OBJECTIVE=sheddable \
 TRAINING_SERVER_URL=http://training.sim PREDICTION_SERVER_URL=http://prediction.sim \
-BLIS_LLMD_PREDICTOR="PYTHONHASHSEED=0 OMP_NUM_THREADS=$PRED_THREADS $PRED_PY $PRED_HOST $PRED_SRC $MODELS" \
+BLIS_LLMD_PREDICTOR="CUDA_VISIBLE_DEVICES= PYTHONHASHSEED=0 OMP_NUM_THREADS=$PRED_THREADS $PRED_PY $PRED_HOST $PRED_SRC $MODELS" \
   $BLIS replay --scenarios scen --scenario "$SCEN" --num-instances "$N" --trace-header dummy.yaml --trace-data dummy.csv \
   --horizon 100000000000 > "$S/logs/blis_${TAG}_${K}.log" 2>&1 || { echo "$K BLIS failed:"; tail -n 5 "$S/logs/blis_${TAG}_${K}.log"; exit 1; }
 [ -s "$SIMOUT_F" ] || { echo "no simulation output $SIMOUT_F"; exit 1; }
