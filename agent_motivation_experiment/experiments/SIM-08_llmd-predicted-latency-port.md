@@ -49,3 +49,28 @@ admitter PR #959, soft-reflective ceiling PR #1956 — 가 llm-d에 들어갔다
 5. **입력** — llm-d run은 요청 표가 없다(build_requests.py는 Llumnix 스케줄러 로그를 읽는다). 같은 trace의 FluidServe run 요청 표를 llm-d가 보낸 SLO로 쓴다: 혼합 = `sim06_k1poly`(exp178b, swe 75),
    chat·deepresearch만 = `exp180hr1_dual_*`, swe만 = `exp180hr1_dual_swe75`(llmd_inputs.py로 swe TPOT 25 → 75, 99,242건). 채점 frame은 그 FluidServe run의 행을 이름만 바꾼 합성 frame(`sim08_frames/`, NOT_A_MEASUREMENT).
 6. 3,000건 시험: 학습 데이터 전송 148회·재학습 180회·동기화 19회, 두 번 돌려 출력 바이트 동일. 4대 한 시간 trace 넷 시작(`run_sim08.sh`, tag `llmd1`).
+
+## 시작과 중단의 기록 (2026-12-01~02)
+
+- 첫 시작(tag `llmd1`, 12-01 17:16): 넷 중 셋이 "router returned an outcome BLIS cannot classify"로 멈췄다 — latency-slo-admitter의 거절이 Internal 오류("request cannot be admitted:
+  no valid endpoint available to serve the request")로 감싸져 나오고 BLIS가 그것을 분류하지 못했다. 실측 client는 이 응답(HTTP 500 + 그 문구)을 거절로 센다(`agent.py` `_REJECTION_BODIES`).
+  fork `4f17d344`에서 Admission으로 분류. deepresearch만은 끝까지 돌았다.
+- 두 번째 시작(`llmd2`, 18:3x): **예측기 하위 프로세스가 GPU에 CUDA context(프로세스당 616 MiB)를 만들고 있는 것을 사용자가 지적해 중단**했다. 예측기가 고정한 xgboost wheel이 CUDA를 포함해
+  보이는 GPU에 context를 만든다. 학습은 CPU(`hist`)라 결과에는 영향이 없다(GPU를 숨긴 run의 출력이 숨기기 전과 바이트 단위로 같다: 3,000건 시험, deepresearch만 한 시간). 12-01 16:56부터 18:4x까지
+  최대 4개 프로세스가 공용 GPU에 context를 잡고 있었다. 이후 `host.py`와 `run_llmd_sim.sh`에서 `CUDA_VISIBLE_DEVICES`를 비우고(BLIS `98429596`, 안쪽 `0891b38`), 감시 작업이 2분마다 `nvidia-smi`를 확인한다.
+- 세 번째 시작(`llmd3`, 12-02 13:3x)의 첫 실행은 제 스크립트 실수로 바이너리 이름이 틀려 즉시 실패했고(출력 없음), 그 빈 로그 `logs/blis_llmd3_*.log` 4개는 다시 시작한 run이 같은 이름으로 덮어썼다.
+
+## 결과 — 실측 대조 (llm-d 논문 구성, 70B × 4, 2026-12-02, 각 1회, 결정론적)
+
+| trace | 모든 도착: 실측 [범위] (2회) / 시뮬 | 지표 중 "다르다" |
+|---|---|---|
+| 혼합 (지표 10) | 56.76 [54.99–58.52] / 54.40 | 1 — deepresearch 모든 도착 66.43 [65.75–67.10] / 62.20 (−4.23, 문턱 4.00) |
+| chat만 (4) | 61.18 [60.60–61.77] / 62.12 | 0 |
+| swe만 (4) | 42.53 [40.36–44.70] / 43.92 | 0 |
+| deepresearch만 (4) | 15.06 [11.83–18.29] / 30.57 | **4** — admitted 86.70 [86.50–86.91] / 100.00, 거절률 82.60 [78.91–86.29] / 69.35, goodput 4,547 [3,578–5,516] / 8,130 |
+
+**deepresearch만이 다른 이유 — 지금까지 확인한 것**: 실측 llm-d는 엔진 KV가 100 %에 닿고 preemption이 엔진마다 수백~2,600회(r1 0·2,602·0·1,573, r2 834·920·1,277·696) 일어나 받은 요청의 13 %가
+실패했고, r1은 받은 요청의 94 %가 엔진 두 대로 갔다(EXP-165). 시뮬레이션은 네 인스턴스에 고르게 보냈고(7,759·7,754·7,756·7,788건) preemption이 0이며, 인스턴스마다 동시에 처리 중인 요청이 평균 약 124개다.
+BLIS 엔진은 같은 trace의 다른 정책에서 실측 preemption을 재현한다(v0.61: 시뮬 1,706·1,465·1,284·1,678 / 실측 1,194·1,852·1,759·2,002; Llumnix SLO: 5,217~5,274 / 5,034~5,235). 그래서 차이는 엔진이
+아니라 llm-d가 요청을 어디에, 얼마나 받느냐(예측기와 그 위의 판정)에서 생긴다고 본다. 아직 확인하지 않은 후보: 예측 서버 수(실측 3, 시뮬 1)와 학습 소요 시간에서 오는 예측의 지연, 스트리밍 조각 수(실측 vLLM 조각당
+토큰 수)에 따른 TPOT 학습 표본의 차이, prefix 친화 필터가 처음 몇 분의 배치를 이어 가는 성질(EXP-165의 추정).

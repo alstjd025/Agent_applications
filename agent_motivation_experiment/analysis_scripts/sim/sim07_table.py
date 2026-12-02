@@ -44,6 +44,11 @@ CONDITIONS = [
     ("Llumnix SLO", "chat만", "261117_2229_exp165hr1_slot75inc_onlychat25", "score_Pv6_exp165hr1_slot75inc_chat25.json", ""),
     ("Llumnix SLO", "deepresearch만", "261118_0313_exp165hr1_slot75inc_onlydr", "score_Pv6_exp165hr1_slot75inc_dr.json", ""),
     ("Llumnix SLO", "swe만", "261118_0048_exp165hr1_slot75inc_onlyswe", "score_Pv6_exp165hr1_slot75inc_swe.json", ""),
+    # SIM-08: llm-d (measured configuration, predictor on the simulated clock); request tables of the FluidServe runs
+    ("llm-d", "혼합", "261119_0834_exp167r1_llmdslot75_shift", "score_Pllmd3_sim06_k1poly.json", "요청 표는 v0.61 run의 것(swe 75)"),
+    ("llm-d", "chat만", "261118_2027_exp165mr1_llmdslot75_onlychat25", "score_Pllmd3_exp180hr1_dual_chat25.json", "요청 표는 v0.61 run의 것"),
+    ("llm-d", "deepresearch만", "261118_2252_exp165mr1_llmdslot75_onlydr", "score_Pllmd3_exp180hr1_dual_dr.json", "요청 표는 v0.61 run의 것"),
+    ("llm-d", "swe만", "261118_2139_exp165mr1_llmdslot75_onlyswe", "score_Pllmd3_exp180hr1_dual_swe75.json", "요청 표는 v0.61 run의 것(swe 75)"),
 ]
 CLASSES = ("chat", "deepresearch", "swe")
 
