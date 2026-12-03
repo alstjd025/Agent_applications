@@ -118,3 +118,11 @@ BLIS 엔진은 같은 trace의 다른 정책에서 실측 preemption을 재현�
 후보가 128개면 `PredictBulkStrict`가 요청을 보내기 전에 "too many requests: 128 (max: 100)"로 실패한다. 예측기 하위 프로세스의 예측 호출 수: 32대 777,673회, 64대 1,492,689회, **128대 0회**.
 예측이 없으면 admitter는 받아들이고(fail-open), tier filter는 모두 남기고, scorer는 KV·대기·prefix 점수로 대신한다. 그래서 128대는 더 받고(거절률 29 %) 받은 chat의 74 %가 평균 TPOT budget(50 ms)을
 넘었다(받은 요청 평균 TPOT chat 63.1, deepresearch 65.8, swe 67.5 ms; 32대·64대는 39~51 ms). 이 상한은 환경 변수 `LATENCY_MAX_BULK_SIZE`로 바꿀 수 있다.
+
+## 128대 재실행(`llmd3bulk`)과 데이터 정리 (2026-12-03)
+
+- 128대를 `LATENCY_MAX_BULK_SIZE=128`로 다시 돌렸지만(사용자 선택 (나)), 예측기 client가 이 값을 **100 이하일 때만** 받는다(`types.go:130`, `size <= 100`; 논문 EPP `644a8856`, fork, 2026-11-30 upstream 모두 같다).
+  그래서 예측 호출 0회, 정책 출력이 `llmd3` 128대와 바이트 단위로 같았다. **현재 llm-d의 예측 기반 routing은 한 pool의 후보가 100대를 넘으면 예측하지 못한다.**
+- `/NHNHOME` 99 % → 사용자 지시("중복이거나 무효인거랑, 보정 전 기록은 지워도 돼")로 지움(약 195 GB): `llmd3bulk` 출력(정책 출력 17 GB, run 디렉토리 61 GB; `llmd3`와 같음),
+  SIM-06 실패 run 중간 출력(`out/failed_1844_*`, `out/failed_2014_*`, 15 GB), `sim_results_invalid`(swe 25로 돈 PolyServe, 26 GB), `sim06_frames_broken`, `superseded_*`, `simdash_test`,
+  `runs/`(step 식 v1~v4 시기의 재생 출력, 68 GB). 점수 JSON과 로그(`scratch/simreplay/logs`)는 남겼다. 남은 공간 36 GB → 226 GB.
