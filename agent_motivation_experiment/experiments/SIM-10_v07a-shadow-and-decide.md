@@ -83,6 +83,15 @@ v0.62 인자(SIM-09 대조 arm과 같은 인자 파일) + `--fluidserve-traj-sha
 - 실제 상태 기록과 지표 기록: `/NHNHOME/nxclab_simreplay/sim10_truth/{truth,metrics}_<tag>_<key>.jsonl`.
 - GPU: 시작 전 기록(`logs/sim10_stage1_gpu_before.txt`)에 이미 `/home/nxclab/powertest`의 sglang 프로세스(13:21 시작)가 있다. GPU를 같이 쓰는 다른 프로젝트이며 이 실험의 프로세스는 BLIS와 simhost(CPU)뿐이다.
 
+- **중단(2026-12-08 15:5x, 사용자 결정)**: 70B 두 run은 끝났고(사전 확인 통과: 정책 출력 md5 `6c8828ec…`가 SIM-09 `sim09v62`와 같음), 8B 두 run은 각각 약 45 %·35 % 진행에서 멈췄다. 결정마다 v0.7-alpha 궤적을 같이 계산하고 요청별 실제 상태를 0.5초마다 기록하느라 SIM-09보다 6~7배 느렸다(C13의 근거). 출력은 지우지 않았다(`out/exp178hr1_v061_8b_status_sim10s{e,r}.jsonl`, `sim10_truth/`의 8B 파일은 미완성).
+- 이유: 70B에서 궤적의 step 시간 예측이 실제보다 짧게 나와(그 사이 배치가 없던 구간에서 인스턴스 넷 가운데 셋이 약 14~15 %, 하나 3 %) 계획의 ±10 % 기준을 넘었으므로, 원인을 먼저 고치고 8B는 그 뒤에 가볍게 다시 돌린다.
+
+### 2단계 첫 run (수정 전, 2026-12-08)
+
+- 사용자: v0.7-alpha도 직접 돌려 보자. step 시간 예측 수정 전이므로 태그를 `sim10d0`으로 하고 "수정 전"으로 표시한다. 정식 판정은 수정 뒤의 `sim10d` run으로 한다.
+- 조건: 70B 섞인 한 시간 trace. 인자 `sim_inputs/args/sim10d_fluidserve_v061_exp178b.args`(SIM-09 대조 인자 + `--fluidserve-trajectory=true`, 여유 사용 prefill, 마감 arrival, routing loss, 진행 정보 report). 진행 정보 출처를 report로 한 근거: 1단계 70B에서 추정이 토큰 수를 평균 3~4개 많게 셈(계획의 95분위 기준은 분포 계산 뒤 확인).
+- 실행: `/home/nxclab/scratch/simreplay/sim10/run_d70_prefix.sh`(같은 `run_one.sh`, 같은 바이너리).
+
 ## 결과
 
 (실행 중)
