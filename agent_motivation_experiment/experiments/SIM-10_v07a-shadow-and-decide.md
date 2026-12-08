@@ -1,4 +1,4 @@
-# SIM-10 — FluidServe v0.7-alpha: 그림자 판정(1단계)과 직접 결정(2단계) (계획, 2026-12-08, 실행 전, 사용자 확인 대기)
+# SIM-10 — FluidServe v0.7-alpha: 그림자 판정(1단계)과 직접 결정(2단계) (계획 2026-12-08; 1단계 실행 2026-12-08 13:33~, 2단계 실행 전)
 
 **종류**: 정책 포함 시뮬레이션(BLIS, 결정론적). GPU를 쓰지 않는다(모든 프로세스 `CUDA_VISIBLE_DEVICES=""`, 시작 전과 끝난 뒤 `nvidia-smi --query-compute-apps`를 기록한다. llm-d 예측기 도구는 쓰지 않는다).
 **사용자 지시(2026-12-07~08)**: v0.7-alpha를 시뮬레이터로만 실험하고, 검토에서 나온 우려(연구 티켓 C3~C17)를 하나씩 해결한다. GPU를 쓰지 않게 조심한다.
@@ -72,6 +72,17 @@ v0.62 인자(SIM-09 대조 arm과 같은 인자 파일) + `--fluidserve-traj-sha
 동시에 3개까지, `nice -n 19`. 70B 한 run 약 7~10분, 8B 한 run 약 40분(SIM-09 기준). 1단계 4 run → 사전 확인 → 판정 규칙대로 진행 정보 출처 결정 → 2단계 11 run.
 결과 수치는 `project/evidence.md`에 새 절로 옮기고, 우려 티켓마다 결론을 적는다.
 
+## 실행 기록
+
+### 1단계 (2026-12-08 13:33 시작)
+
+- 사용자 확인: "estimate이랑 report를 비교해봐야겠네"(2026-12-08), report 모드에서 첫 토큰 보고가 없는 요청은 첫 토큰 전으로 본다(같은 날 결정, Llumnix `15d7c96`).
+- 바이너리: BLIS `/home/nxclab/tools/staging/blis-v07a-progress-r2` md5 `6fe372b9279bca44661ed1534cd53320`(clone `1fdd420c`), 정책 host `/home/nxclab/tools/staging/simhost-v07a-r6` md5 `62a5366f68fbb7770d080c0256d5276d`(Llumnix `15d7c96`).
+- 인자: `sim_inputs/args/sim10{se,sr}_{fluidserve_v061_exp178b,exp178hr1_v061_8b}.args` = SIM-09 대조 인자 파일 그대로 + 그림자 플래그 다섯 줄(새 파일, 기존 파일은 고치지 않음).
+- 실행: `/home/nxclab/scratch/simreplay/sim10/run_stage1.sh` → `run_one.sh`(`run_policy_sim.sh`는 고치지 않고 `BLIS_BIN`·`SIMHOST_BIN`과 BLIS 환경 변수 `BLIS_POLICY_PROGRESS=1`, `BLIS_POLICY_PROGRESS_MS=100`, `BLIS_POLICY_TRUTH_LOG`, `BLIS_POLICY_METRICS_LOG`(10초마다)로만 지정). 네 run 동시, nice 19, `CUDA_VISIBLE_DEVICES=""`.
+- 실제 상태 기록과 지표 기록: `/NHNHOME/nxclab_simreplay/sim10_truth/{truth,metrics}_<tag>_<key>.jsonl`.
+- GPU: 시작 전 기록(`logs/sim10_stage1_gpu_before.txt`)에 이미 `/home/nxclab/powertest`의 sglang 프로세스(13:21 시작)가 있다. GPU를 같이 쓰는 다른 프로젝트이며 이 실험의 프로세스는 BLIS와 simhost(CPU)뿐이다.
+
 ## 결과
 
-(실행 전)
+(실행 중)
