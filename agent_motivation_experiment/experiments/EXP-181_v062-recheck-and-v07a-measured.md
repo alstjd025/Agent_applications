@@ -31,4 +31,25 @@
 4. **실측에서만 볼 수 있는 것**: (a) 정책 결정 시간이 실제 지연에 더해지는 영향 — 시뮬레이터는 결정 시간을 지연에 넣지 않았다(8B 표준 p99 71.8 ms). 스케줄러 지표와 게이트웨이의 대기·fallback을 적는다. 게이트웨이 fallback(스케줄러 응답 실패로 round-robin)이 2,000을 넘으면 체인이 멈춘다. (b) 진행 보고가 실제로 흘렀는지: 게이트웨이 인자에 `--notify-progress`, 스케줄러 지표 `scheduler_fluidserve_traj_progress_fallback_total`(보고 없이 추정으로 돌아간 횟수)이 0이어야 하고, 아니면 run 2·3은 report 모드 결과로 쓰지 않는다. (c) 완료된 요청을 궤적에서 뺀 횟수(`..._completed_skipped_total`)가 0보다 커야 한다(B8 수정 경로가 실측에서도 쓰였는지).
 
 ## 실행
-(실행 중)
+
+체인 A 2026-12-12 17:30 KST 시작. Sionna 종료 뒤 엔진 4대 응답까지 14분(평소 8~9분), GPU 최고 29 °C. 결과 디렉토리 이름은 러너 파드 시계(미국 태평양)라 9시간 늦게 찍힌다.
+
+### run 1: v0.62, 70B 섞인 trace (`261212_0047_exp181hr1_fsxdual62_shift`, 부하 17:46~18:56 KST)
+
+점검: `stack ok`, 적용한 FluidServe 플래그 전부 `verified`(kvprice=dual, instancecap=false), 정책 fluidserve 확인, 파드 안 스케줄러 `7617e00d`·게이트웨이 `3590c1af`, 게이트웨이 재시작 0, fallback 0, 엔진 4대 serving, 워크로드 `7000 25 None dyn60_shift_m2Am1B_b1045.csv 12`.
+
+| 지표 (ladder95) | 값 |
+|---|---|
+| 모든 도착 | 84.80 |
+| admitted | 99.98 |
+| 거절률 | 15.00 |
+| token goodput (tok/s) | 11,706 |
+| chat 모든 도착 | 96.90 |
+| chat admitted | 99.99 |
+| deepresearch 모든 도착 | 52.25 |
+| deepresearch admitted | 100.00 |
+| swe 모든 도착 | 77.73 |
+| swe admitted | 99.89 |
+| preemption | 25 |
+
+**판정 1(클러스터가 예전과 같은가)**: 모든 도착 84.80은 v0.61 실측 범위(84.33~84.82) 안이고, admitted 99.98은 99.95보다 낮지 않다 → **예전과 다르지 않다.** 시뮬레이터 `sim09v62`(84.84, admitted 99.97, preemption 16)와도 모든 도착 차이 0.04점이다. 스케줄러의 iteration 예측 ÷ 실측 1.002.
