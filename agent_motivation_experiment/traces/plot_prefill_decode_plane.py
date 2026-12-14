@@ -223,6 +223,12 @@ def raw_samples(cache):
     for e in ("low", "medium", "xhigh"):  # effort as the metadata states it; "low" is absent there
         if (oe == e).any():
             S[f"Open-SWE-Traces OpenHands {e}"] = (oi[oe == e], oo[oe == e], "LLM call")
+    # Chutes trace (Harvard, 2026), requests of chute cce76117-... = Qwen/Qwen3-VL-235B-A22B-Thinking,
+    # extracted remotely by /home/nxclab/scratch/trace_plane/chutes_extract.py. Rows whose it/ot are
+    # missing (112,879 of 844,113) cannot be placed and are left out.
+    c = pd.read_parquet(os.path.join(cache, "chutes_qwen3vl_thinking.parquet"))
+    c = c[c.it.notna() & c.ot.notna()]
+    S["Chutes Qwen3-VL-235B-Thinking"] = (c.it.values, c.ot.values, "request")
     di, do = docblocks(cache)
     S["DocBlocks translation"] = (di, do, "dataset example")
     return S

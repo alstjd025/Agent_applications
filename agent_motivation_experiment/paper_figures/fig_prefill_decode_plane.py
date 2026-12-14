@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Paper figure (candidate, ATC '27 revision): workloads on an input-length vs output-length plane.
 
-  prefill_decode_plane.pdf   3.335 x 3.10 in, `figure`, width=\\columnwidth
+  prefill_decode_plane.pdf   3.335 x 3.55 in, `figure`, width=\\columnwidth
   prefill_decode_plane.csv   exactly the values drawn
 
 WHAT IS DRAWN. One marker per workload at the ARITHMETIC MEAN of input tokens
@@ -46,9 +46,9 @@ SRC = os.path.join(HERE, "..", "traces", "plots", "prefill_decode_plane.csv")
 OUT = os.path.join(HERE, "prefill_decode_plane")
 
 SPREAD = 0.5          # ellipse half-axis in standard deviations of log10(tokens)
-CROSS_IN = 4000.0     # provisional quadrant line, input tokens
+CROSS_IN = 1000.0     # provisional quadrant line, input tokens (both axes 10..1e5, author 2026-12-14)
 CROSS_OUT = 1000.0    # provisional quadrant line, output tokens
-HALF_X = 2.6          # decades from the crossing to each x edge
+HALF_X = 2.0          # decades from the crossing to each x edge
 HALF_Y = 2.0          # decades from the crossing to each y edge
 
 # ColorBrewer Dark2: distinct from the policy colours in paper_style.ARM_COLOR,
@@ -63,6 +63,7 @@ SOURCE_COLOR = {
     "OpenThoughts3": "#666666",
     "Open-SWE-Traces (OpenHands)": "#17becf",
     "DocBlocks (translation)": "#e6ab02",
+    "Chutes (Qwen3-VL-235B-Thinking)": "#b2182b",
 }
 # workload name in the CSV -> (source, application label, marker, label offset in points)
 ROWS = {
@@ -81,6 +82,7 @@ ROWS = {
     "Open-SWE-Traces OpenHands medium": ("Open-SWE-Traces (OpenHands)", "medium", "s", (4, -8)),
     "Open-SWE-Traces OpenHands xhigh": ("Open-SWE-Traces (OpenHands)", "xhigh", "s", (-5, 4)),
     "DocBlocks translation": ("DocBlocks (translation)", "", "^", (0, 0)),
+    "Chutes Qwen3-VL-235B-Thinking": ("Chutes (Qwen3-VL-235B-Thinking)", "", "o", (0, 0)),
 }
 UNIT_MARKER = [("o", "request (serving trace)"), ("s", "LLM call of an agent"),
                ("D", "whole deep-research task"), ("^", "training-set example")]
@@ -90,7 +92,7 @@ def main():
     d = pd.read_csv(SRC)
     d = d[d.workload.isin(ROWS)].copy()
     plt.rcParams.update(ps.STYLE)
-    fig, ax = plt.subplots(figsize=(ps.COL_W, 3.10))
+    fig, ax = plt.subplots(figsize=(ps.COL_W, 3.55))
     ax.set_xscale("log"); ax.set_yscale("log")
     cx0, cy0 = np.log10(CROSS_IN), np.log10(CROSS_OUT)
     ax.set_xlim(10 ** (cx0 - HALF_X), 10 ** (cx0 + HALF_X))
@@ -105,7 +107,7 @@ def main():
         ax.fill(10 ** (cx + SPREAD * r.in_log10_std * np.cos(t)),
                 10 ** (cy + SPREAD * r.out_log10_std * np.sin(t)),
                 color=col, alpha=0.18, lw=0, zorder=1)
-        ax.plot(r.in_mean, r.out_mean, mk, color=col, ms=4.2, mec="white", mew=0.4, zorder=3)
+        ax.plot(r.in_mean, r.out_mean, "o", color=col, ms=4.2, mec="white", mew=0.4, zorder=3)
         if app:
             ax.annotate(app, (r.in_mean, r.out_mean), xytext=(dx, dy), textcoords="offset points",
                         fontsize=5.5, color=col, ha="left" if dx >= 0 else "right", zorder=4)
@@ -120,6 +122,12 @@ def main():
     ax.spines["left"].set_position(("data", CROSS_IN))
     ax.spines["bottom"].set_position(("data", CROSS_OUT))
     ax.tick_params(axis="both", labelsize=6, pad=1.5)
+    # the two 10^3 labels sit on top of each other at the crossing; write it once, below-left
+    from matplotlib.ticker import FuncFormatter, LogFormatterSciNotation
+    base = LogFormatterSciNotation()
+    for axis, c in ((ax.xaxis, CROSS_IN), (ax.yaxis, CROSS_OUT)):
+        axis.set_major_formatter(FuncFormatter(lambda v, pos, c=c: "" if abs(v - c) < 1e-6 * c else base(v, pos)))
+    ax.text(CROSS_IN / 1.12, CROSS_OUT / 1.12, base(CROSS_IN, None), ha="right", va="top", fontsize=6)
     ax.grid(True, which="major", **ps.GRID); ax.set_axisbelow(True)
     xl, yl = ax.get_xlim(), ax.get_ylim()
     ax.text(xl[1], CROSS_OUT * 1.15, "input tokens\n(prefill) →", ha="right", va="bottom", fontsize=6.5)
@@ -127,12 +135,12 @@ def main():
 
     src_keys = [Line2D([], [], marker="s", ls="", color=c, ms=4, label=s) for s, c in SOURCE_COLOR.items()]
     unit_keys = [Line2D([], [], marker=m, ls="", color="#444", ms=3.6, mfc="none", label=l) for m, l in UNIT_MARKER]
-    leg1 = ax.legend(handles=src_keys, loc="lower left", bbox_to_anchor=(0.0, 0.0), fontsize=5.5,
-                     handletextpad=0.2, labelspacing=0.25, borderaxespad=0.2)
-    ax.add_artist(leg1)
-    ax.legend(handles=unit_keys, loc="lower right", bbox_to_anchor=(1.0, 0.0), fontsize=5.5,
-              handletextpad=0.2, labelspacing=0.25, borderaxespad=0.2)
+    # source key below the plot, two columns (the upper-right quadrant now holds a workload)
+    ax.legend(handles=src_keys, loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=2, fontsize=5.5,
+              handletextpad=0.2, labelspacing=0.2, columnspacing=0.8, borderaxespad=0.2)
+    # one marker shape for every workload (author 2026-12-14); no unit key
     fig.tight_layout(rect=(0, 0, 1, 1), pad=0.2)
+    fig.subplots_adjust(bottom=0.16)
     pd.DataFrame(drawn).round(3).to_csv(OUT + ".csv", index=False)
     fig.savefig(OUT + ".png", dpi=300)
     ps.save(fig, OUT + ".pdf")
