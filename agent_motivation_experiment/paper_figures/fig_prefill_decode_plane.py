@@ -61,6 +61,8 @@ SOURCE_COLOR = {
     "DeepResearch Bench": "#66a61e",
     "LongWriter-6k": "#a6761d",
     "OpenThoughts3": "#666666",
+    "Open-SWE-Traces (OpenHands)": "#17becf",
+    "DocBlocks (translation)": "#e6ab02",
 }
 # workload name in the CSV -> (source, application label, marker, label offset in points)
 ROWS = {
@@ -76,6 +78,9 @@ ROWS = {
     "OpenThoughts3 math": ("OpenThoughts3", "math", "^", (-5, 3)),
     "OpenThoughts3 code": ("OpenThoughts3", "code", "^", (5, 3)),
     "OpenThoughts3 science": ("OpenThoughts3", "science", "^", (5, 0)),
+    "Open-SWE-Traces OpenHands medium": ("Open-SWE-Traces (OpenHands)", "medium", "s", (4, -8)),
+    "Open-SWE-Traces OpenHands xhigh": ("Open-SWE-Traces (OpenHands)", "xhigh", "s", (-5, 4)),
+    "DocBlocks translation": ("DocBlocks (translation)", "", "^", (0, 0)),
 }
 UNIT_MARKER = [("o", "request (serving trace)"), ("s", "LLM call of an agent"),
                ("D", "whole deep-research task"), ("^", "training-set example")]

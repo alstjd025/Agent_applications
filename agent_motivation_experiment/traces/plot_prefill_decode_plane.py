@@ -121,6 +121,82 @@ def text_datasets(cache):
     return (d["lw_in"], d["lw_out"]), (d["ot_in"], d["ot_out"], d["ot_dom"])
 
 
+def _openswe_file(path):
+    """Per-LLM-call (input, output, effort) of one Open-SWE-Traces parquet file.
+
+    One assistant message = one LLM call. Input = the tool definitions (the `tools`
+    field, which a serving stack puts into the prompt) plus every earlier message of
+    the trajectory, including earlier reasoning text (author's decision 2026-12-14).
+    Output = that assistant message's reasoning + content + tool calls (name and
+    arguments). Chat-template tokens are not counted. Effort is read from the
+    metadata, not from the directory name (a file under thinking-low/ is labelled
+    medium in its metadata).
+    """
+    import pyarrow.parquet as pq
+    from tokenizers import Tokenizer
+    tk = Tokenizer.from_file(TOKENIZER)
+    t = pq.read_table(path, columns=["messages", "tools", "metadata"]).to_pylist()
+    texts, owner = [], []
+    for ti, r in enumerate(t):
+        texts.append("\n".join(r["tools"] or [])); owner.append((ti, -1, "tools"))
+        for mi, m in enumerate(r["messages"]):
+            calls = " ".join((c["function"]["name"] or "") + " " + (c["function"]["arguments"] or "")
+                             for c in (m.get("tool_calls") or []))
+            texts.append("\n".join(x for x in ((m.get("reasoning_content") or ""), (m.get("content") or ""), calls) if x))
+            owner.append((ti, mi, m["role"]))
+    ntok = [len(e.ids) for e in tk.encode_batch(texts)]
+    I, O, E = [], [], []
+    pos = 0
+    for ti, r in enumerate(t):
+        tools_n = ntok[pos]; pos += 1
+        eff = ((r["metadata"] or {}).get("teacher_model") or {}).get("reasoning_effort") or "unknown"
+        acc = tools_n
+        for mi, m in enumerate(r["messages"]):
+            k = ntok[pos]; pos += 1
+            if m["role"] == "assistant":
+                I.append(acc); O.append(k); E.append(eff)
+            acc += k
+    return np.array(I), np.array(O), np.array(E)
+
+
+def open_swe(cache):
+    f = os.path.join(cache, "openswe_openhands_calls.npz")
+    if not os.path.exists(f):
+        files = sorted(glob.glob(os.path.join(HERE, "open_swe_traces/raw/*.parquet")))
+        with Pool(8) as pool:
+            parts = pool.map(_openswe_file, files)
+        np.savez(f, inp=np.concatenate([x[0] for x in parts]), out=np.concatenate([x[1] for x in parts]),
+                 effort=np.concatenate([x[2] for x in parts]))
+    d = np.load(f)
+    return d["inp"], d["out"], d["effort"]
+
+
+def _docblocks_file(path):
+    """Input = `sources` (the source document), output = `references` (the human
+    translation); every example as it is, documents and chunks alike (author's
+    decision 2026-12-14). No instruction text is added."""
+    import pyarrow.parquet as pq
+    from tokenizers import Tokenizer
+    tk = Tokenizer.from_file(TOKENIZER)
+    t = pq.read_table(path, columns=["sources", "references"])
+    src = [x or "" for x in t.column("sources").to_pylist()]
+    ref = [x or "" for x in t.column("references").to_pylist()]
+    return (np.array([len(e.ids) for e in tk.encode_batch(src)]),
+            np.array([len(e.ids) for e in tk.encode_batch(ref)]))
+
+
+def docblocks(cache):
+    f = os.path.join(cache, "docblocks.npz")
+    if not os.path.exists(f):
+        files = sorted(glob.glob(os.path.join(HERE, "docblocks/raw/train-*.parquet")))
+        assert len(files) == 29, f"expected 29 DocBlocks shards, found {len(files)}"
+        with Pool(8) as pool:
+            parts = pool.map(_docblocks_file, files)
+        np.savez(f, inp=np.concatenate([x[0] for x in parts]), out=np.concatenate([x[1] for x in parts]))
+    d = np.load(f)
+    return d["inp"], d["out"]
+
+
 def raw_samples(cache):
     """Per-sample (input, output, unit) of every drawn workload, read from the raw files."""
     S = {}
@@ -143,6 +219,12 @@ def raw_samples(cache):
     S["LongWriter-6k"] = (li, lo, "dataset example")
     for k in ("math", "code", "science"):  # one point per domain; shards hold one domain each
         S[f"OpenThoughts3 {k}"] = (oi[od == k], oo[od == k], "dataset example")
+    oi, oo, oe = open_swe(cache)
+    for e in ("low", "medium", "xhigh"):  # effort as the metadata states it; "low" is absent there
+        if (oe == e).any():
+            S[f"Open-SWE-Traces OpenHands {e}"] = (oi[oe == e], oo[oe == e], "LLM call")
+    di, do = docblocks(cache)
+    S["DocBlocks translation"] = (di, do, "dataset example")
     return S
 
 
