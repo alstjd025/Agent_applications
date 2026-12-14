@@ -1,0 +1,13 @@
+workload,source,application,unit,n,in_mean_tok,out_mean_tok,in_log10_std,out_log10_std,ellipse_spread_std
+Azure LLM 2023 code,Azure LLM 2023,code,request,8819,2047.848,27.883,0.591,0.368,0.5
+Azure LLM 2023 conversation,Azure LLM 2023,conv.,request,19366,1154.697,211.126,0.428,0.373,0.5
+BurstGPT ChatGPT (API),BurstGPT (ChatGPT),API,request,8777538,355.644,48.742,0.312,0.556,0.5
+BurstGPT ChatGPT (conversation),BurstGPT (ChatGPT),conv.,request,310015,760.166,219.818,0.634,0.568,0.5
+Mooncake conversation,Mooncake (Kimi),conv.,request,12031,12035.061,342.619,0.521,0.59,0.5
+Mooncake tool & agent,Mooncake (Kimi),tool & agent,request,23608,8596.242,182.134,0.37,0.86,0.5
+Copilot coding agent,Copilot coding agent,Copilot coding agent,LLM call,9055169,69728.314,542.743,0.353,0.523,0.5
+DeepResearch Bench,DeepResearch Bench,DeepResearch Bench,task,400,68.59,12707.31,0.288,0.425,0.5
+LongWriter-6k,LongWriter-6k,LongWriter-6k,dataset example,6000,304.858,5425.136,0.61,0.217,0.5
+OpenThoughts3 math,OpenThoughts3,math,dataset example,8000,81.095,14894.63,0.213,0.086,0.5
+OpenThoughts3 code,OpenThoughts3,code,dataset example,3000,660.348,14657.57,0.268,0.11,0.5
+OpenThoughts3 science,OpenThoughts3,science,dataset example,2000,272.002,8385.982,0.441,0.307,0.5
