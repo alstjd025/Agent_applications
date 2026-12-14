@@ -1,27 +1,31 @@
 #!/usr/bin/env python3
-"""Place public LLM workloads on an input-length (prefill load) vs output-length (decode load) plane.
+"""Place LLM workloads on an input-length (prefill load) vs output-length (decode load) plane.
 
 Purpose (2026-12-14, user request): see whether workloads/applications sit in different parts of
-the plane before choosing quadrant thresholds. NO threshold is drawn here; the user chooses it.
+the plane before choosing quadrant thresholds. The two axes cross at --cross-in / --cross-out,
+which are provisional quadrant lines; the user chooses the final values.
 
-Each workload is drawn as its median (filled marker) with the interquartile range as bars on both
-axes, and its mean as a hollow marker of the same colour. The marker shape says what one sample is:
-  circle  = one request as the trace records it (Azure 2023, BurstGPT, Mooncake)
-  square  = one LLM call inside an agent session (GitHub Copilot coding agent)
-  diamond = one whole deep-research task (DeepResearch Bench: user question -> final report)
+Drawing (user decisions 2026-12-14): log axes; marker = arithmetic mean; shaded ellipse = +-1
+standard deviation of log10(tokens) on each axis around the mean (on a log axis a linear +-1 std
+would go below zero for 8 of the 9 trace workloads, so the spread is drawn as a factor).
+Input length is the whole input including prefix-cached tokens (no cached/uncached split).
+Marker shape says what one sample is:
+  circle   = one request of a serving trace (Azure 2023, BurstGPT, Mooncake)
+  square   = one LLM call inside an agent session (GitHub Copilot coding agent)
+  diamond  = one whole deep-research task (DeepResearch Bench: user question -> final report)
+  triangle = one example of a training dataset, not a serving trace (LongWriter-6k, OpenThoughts3)
 
-Inputs:
-  traces/plots/length_table.csv            from characterize_lengths.py (Azure, BurstGPT, Mooncake rows)
-  traces/copilot_agent/raw/date.*.tar.gz   Copilot coding agent 2026 (Azure Public Dataset), 7 days
-  traces/deepresearch_bench/raw/*.jsonl    DeepResearch Bench generated reports of 4 systems, 100 tasks each
-Copilot and DeepResearch Bench are summarised here and cached under --cache (npz).
-
-Caveats that the figure carries in its note:
-  - Mooncake input and Copilot prompt include prefix-cached tokens; for Copilot the uncached part is
-    also drawn (hollow square joined by a dotted line), Mooncake has no per-request cached count.
-  - DeepResearch Bench text is tokenised with the Llama-3 tokenizer; the output is the final report
-    of a whole multi-call task, and the input is only the user's question (search results that the
-    agent read are not in the dataset).
+Inputs (under traces/):
+  azure/raw/2023/AzureLLMInferenceTrace_{code,conv}.csv
+  burstgpt/raw/BurstGPT_without_fails_{1,2,3}.csv          ChatGPT rows, API / Conversation log
+  mooncake/raw/{conversation,toolagent}_trace.jsonl
+  copilot_agent/raw/date.*.tar.gz                           Copilot coding agent 2026, 7 days, every LLM call
+  deepresearch_bench/raw/*.jsonl                            4 systems x 100 tasks
+  longwriter/raw/long.jsonl                                 LongWriter-6k (zai-org), all 6,000 examples
+  openthoughts/raw/train-000NN-of-00120.parquet             OpenThoughts3-1.2M shards 0,10,...,110,119;
+      1,000 rows sampled per shard (seed 0). Each shard holds one domain, so the sample is
+      code 3,000 / math 8,000 / science 2,000 rows; the three domains are drawn as separate points
+Text datasets are tokenised with the Llama-3 tokenizer. Derived arrays are cached under --cache.
 
 Usage: python3 traces/plot_prefill_decode_plane.py [--cache DIR] [--out traces/plots/prefill_decode_plane]
 """
@@ -92,8 +96,33 @@ def deepresearch(cache):
     return d["prompt"], d["article"], d["system"]
 
 
+
+def text_datasets(cache):
+    """LongWriter-6k (all) and OpenThoughts3 (domain-balanced sample): input and output token counts."""
+    f = os.path.join(cache, "lw_ot3.npz")
+    if not os.path.exists(f):
+        import pyarrow.parquet as pq
+        from tokenizers import Tokenizer
+        tk = Tokenizer.from_file(TOKENIZER)
+        n = lambda xs: np.array([len(e.ids) for e in tk.encode_batch(xs)])
+        rows = [json.loads(l) for l in open(os.path.join(HERE, "longwriter/raw/long.jsonl"))]
+        lw_in = n([" ".join(m["content"] for m in r["messages"] if m["role"] != "assistant") for r in rows])
+        lw_out = n([" ".join(m["content"] for m in r["messages"] if m["role"] == "assistant") for r in rows])
+        rng = np.random.default_rng(0)
+        oi, oo, od = [], [], []
+        for p in sorted(glob.glob(os.path.join(HERE, "openthoughts/raw/train-*.parquet"))):
+            t = pq.read_table(p, columns=["domain", "conversations"])
+            sub = t.take(rng.choice(t.num_rows, 1000, replace=False)).to_pylist()
+            oi += list(n([" ".join(x["value"] for x in r["conversations"] if x["from"] != "gpt") for r in sub]))
+            oo += list(n([" ".join(x["value"] for x in r["conversations"] if x["from"] == "gpt") for r in sub]))
+            od += [r["domain"] for r in sub]
+        np.savez(f, lw_in=lw_in, lw_out=lw_out, ot_in=np.array(oi), ot_out=np.array(oo), ot_dom=np.array(od))
+    d = np.load(f)
+    return (d["lw_in"], d["lw_out"]), (d["ot_in"], d["ot_out"], d["ot_dom"])
+
+
 def raw_samples(cache):
-    """Per-sample (input, output) arrays of every drawn workload, read from the raw traces."""
+    """Per-sample (input, output, unit) of every drawn workload, read from the raw files."""
     S = {}
     for app, name in (("code", "Azure LLM 2023 code"), ("conv", "Azure LLM 2023 conversation")):
         d = pd.read_csv(os.path.join(HERE, f"azure/raw/2023/AzureLLMInferenceTrace_{app}.csv"))
@@ -106,11 +135,14 @@ def raw_samples(cache):
     for f, name in (("conversation", "Mooncake conversation"), ("toolagent", "Mooncake tool & agent")):
         r = [json.loads(l) for l in open(os.path.join(HERE, f"mooncake/raw/{f}_trace.jsonl"))]
         S[name] = (np.array([x["input_length"] for x in r]), np.array([x["output_length"] for x in r]), "request")
-    P, C, K = copilot(cache)
+    P, C, _ = copilot(cache)
     S["Copilot coding agent"] = (P, C, "LLM call")
-    S["Copilot coding agent (uncached prompt)"] = (P - K, C, "LLM call")
     dp, da, _ = deepresearch(cache)
     S["DeepResearch Bench"] = (dp, da, "task")
+    (li, lo), (oi, oo, od) = text_datasets(cache)
+    S["LongWriter-6k"] = (li, lo, "dataset example")
+    for k in ("math", "code", "science"):  # one point per domain; shards hold one domain each
+        S[f"OpenThoughts3 {k}"] = (oi[od == k], oo[od == k], "dataset example")
     return S
 
 
@@ -119,41 +151,24 @@ def summary(name, unit, inp, out):
     li, lo = np.log10(np.maximum(inp, 1)), np.log10(np.maximum(out, 1))  # 0 tokens counted as 1
     return dict(workload=name, unit=unit, n=len(inp),
                 in_mean=inp.mean(), in_std=inp.std(), in_p50=np.median(inp),
-                out_mean=out.mean(), out_std=out.std(), out_p50=np.median(out),
+                out_mean=out.mean(), out_std=out.std(), out_p50=np.median(out), out_max=out.max(),
                 in_log10_std=li.std(), out_log10_std=lo.std(),
                 in_zero=int((inp <= 0).sum()), out_zero=int((out <= 0).sum()))
 
 
-STYLE = {  # colour, marker
-    "Azure LLM 2023 code": ("#1f77b4", "o"),
-    "Azure LLM 2023 conversation": ("#6baed6", "o"),
-    "BurstGPT ChatGPT (API)": ("#d62728", "o"),
-    "BurstGPT ChatGPT (conversation)": ("#ff9896", "o"),
-    "Mooncake conversation": ("#2ca02c", "o"),
-    "Mooncake tool & agent": ("#74c476", "o"),
-    "Copilot coding agent": ("#9467bd", "s"),
-    "Copilot coding agent (uncached prompt)": ("#9467bd", "s"),
-    "DeepResearch Bench": ("#ff7f0e", "D"),
-}
-LABEL = {  # text position in data coordinates (None = next to the point)
-    "Azure LLM 2023 code": (2300, 14),
-    "Azure LLM 2023 conversation": (1300, 72),
-    "BurstGPT ChatGPT (API)": (80, 30),
-    "BurstGPT ChatGPT (conversation)": (40, 420),
-    "Mooncake conversation": (26000, 230),
-    "Mooncake tool & agent": (9500, 120),
-    "Copilot coding agent": (110000, 2600),
-    "Copilot coding agent (uncached prompt)": (12000, 4200),
-    "DeepResearch Bench": (80, 16000),
-}
-
-
-LABEL_LIN = {  # label offsets in points per panel; None = not labelled in that panel
-    "(a)": {"Copilot coding agent": (8, 8), "DeepResearch Bench": (10, -3)},
-    "(b)": {"Azure LLM 2023 code": (60, -2), "Azure LLM 2023 conversation": (60, 22),
-            "BurstGPT ChatGPT (API)": (60, 18), "BurstGPT ChatGPT (conversation)": (20, 60),
-            "Mooncake conversation": (-10, 16), "Mooncake tool & agent": (8, -14),
-            "Copilot coding agent (uncached prompt)": (8, 10)},
+STYLE = {  # colour, marker, label position (data coordinates)
+    "Azure LLM 2023 code": ("#1f77b4", "o", (6000, 14)),
+    "Azure LLM 2023 conversation": ("#6baed6", "o", (1400, 420)),
+    "BurstGPT ChatGPT (API)": ("#d62728", "o", (60, 25)),
+    "BurstGPT ChatGPT (conversation)": ("#ff9896", "o", (40, 330)),
+    "Mooncake conversation": ("#2ca02c", "o", (20000, 260)),
+    "Mooncake tool & agent": ("#74c476", "o", (12000, 60)),
+    "Copilot coding agent": ("#9467bd", "s", (25000, 2600)),
+    "DeepResearch Bench": ("#ff7f0e", "D", (14, 2500)),
+    "LongWriter-6k": ("#8c564b", "^", (500, 3000)),
+    "OpenThoughts3 math": ("#e377c2", "^", (14, 40000)),
+    "OpenThoughts3 code": ("#bcbd22", "^", (1500, 30000)),
+    "OpenThoughts3 science": ("#17becf", "^", (1300, 6600)),
 }
 
 
@@ -172,61 +187,51 @@ def main():
     df.round(3).to_csv(a.out + ".csv", index=False)
 
     plt.rcParams.update({"font.family": "serif", "font.size": 8, "pdf.fonttype": 42})
-    # Linear axes (user decision 2026-12-14: no log axes). Marker = arithmetic mean, shaded ellipse =
-    # mean +- 1 standard deviation on each axis. Token counts cannot be negative, so the part of an
-    # ellipse below 0 is cut at the axes. Panel (a) shows the whole range, panel (b) the region
-    # near the origin where six of the nine points sit.
-    fig, axes = plt.subplots(1, 2, figsize=(11.0, 5.2))
-    panels = [(axes[0], (0, 140000), (0, 28000), "(a) whole range"),
-              (axes[1], (0, 16000), (0, 2000), "(b) near the origin")]
-    t = np.linspace(0, 2 * np.pi, 300)
-    for ax, xl, yl, title in panels:
-        for _, r in df.iterrows():
-            col, mk = STYLE[r.workload]
-            unc = "uncached" in r.workload
-            ex = r.in_mean + r.in_std * np.cos(t); ey = r.out_mean + r.out_std * np.sin(t)
-            ex, ey = np.maximum(ex, 0), np.maximum(ey, 0)
-            if unc:
-                ax.plot(ex, ey, "--", color=col, lw=0.8, alpha=0.7, zorder=1)
-            else:
-                ax.fill(ex, ey, color=col, alpha=0.14, lw=0, zorder=1)
-            ax.plot(r.in_mean, r.out_mean, mk, color=col if not unc else "white", mec=col, ms=6, mew=1.2, zorder=3)
-            if xl[0] <= r.in_mean <= xl[1] and yl[0] <= r.out_mean <= yl[1]:
-                name = "Copilot, uncached prompt only" if unc else r.workload
-                if r.workload not in LABEL_LIN[title[:3]]:
-                    continue
-                tx, ty = LABEL_LIN[title[:3]][r.workload]
-                ax.annotate(name, (r.in_mean, r.out_mean), xytext=(tx, ty), textcoords="offset points",
-                            fontsize=7, color="#222", ha="left" if tx >= 0 else "right",
-                            arrowprops=dict(arrowstyle="-", color="#999", lw=0.5), zorder=4)
-        ax.set_xlim(*xl); ax.set_ylim(*yl)
-        # quadrant lines through the crossing point
-        ax.axvline(a.cross_in, color="#222", lw=1.0, zorder=2)
-        ax.axhline(a.cross_out, color="#222", lw=1.0, zorder=2)
-        ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v/1000:g}k" if v else "0"))
-        ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v/1000:g}k" if v else "0"))
-        ax.grid(True, ls=":", lw=0.4, color="#ccc"); ax.set_axisbelow(True)
-        ax.set_xlabel("input tokens per sample (prefill load)")
-        ax.set_ylabel("output tokens per sample (decode load)")
-        ax.set_title(title, fontsize=8, loc="left")
-    # panel (a): mark the region drawn in panel (b)
-    axes[0].add_patch(matplotlib.patches.Rectangle((0, 0), 16000, 2000, fill=False, ec="#555", lw=0.8, ls="-."))
+    fig, ax = plt.subplots(figsize=(6.6, 5.8))
+    ax.set_xscale("log"); ax.set_yscale("log")
+    ax.set_xlim(10, 1e6); ax.set_ylim(1, 1e5)
+    t = np.linspace(0, 2 * np.pi, 200)
+    for _, r in df.iterrows():
+        if r.workload not in STYLE:
+            continue
+        col, mk, (tx, ty) = STYLE[r.workload]
+        cx, cy = np.log10(r.in_mean), np.log10(r.out_mean)
+        ax.fill(10 ** (cx + r.in_log10_std * np.cos(t)), 10 ** (cy + r.out_log10_std * np.sin(t)),
+                color=col, alpha=0.15, lw=0, zorder=1)
+        ax.plot(r.in_mean, r.out_mean, mk, color=col, mec="white", mew=0.7, ms=7, zorder=3)
+        ax.annotate(r.workload, (r.in_mean, r.out_mean), xytext=(tx, ty), fontsize=7, color="#222",
+                    arrowprops=dict(arrowstyle="-", color="#999", lw=0.5), zorder=4)
+
+    # axes cross inside the plot at the provisional quadrant lines
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.spines["left"].set_position(("data", a.cross_in))
+    ax.spines["bottom"].set_position(("data", a.cross_out))
+    ax.tick_params(axis="both", labelsize=7)
+    ax.grid(True, which="major", ls=":", lw=0.4, color="#ccc"); ax.set_axisbelow(True)
+    ax.text(1e6, a.cross_out * 1.12, "input tokens\n(prefill load) →", ha="right", va="bottom", fontsize=8)
+    ax.text(a.cross_in * 1.15, 1e5, "output tokens\n(decode load) ↑", ha="left", va="top", fontsize=8)
+    q = dict(fontsize=8, color="#888", style="italic")
+    ax.text(14, 8e4, "short input, long output", va="top", **q)
+    ax.text(9e5, 3e4, "long input, long output", ha="right", va="top", **q)
+    ax.text(1500, 1.3, "short input, short output", ha="right", **q)
+    ax.text(9e5, 1.3, "long input, short output", ha="right", **q)
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
-    key = [Line2D([], [], marker="o", ls="", color="#555", label="one request"),
+    key = [Line2D([], [], marker="o", ls="", color="#555", label="one request (serving trace)"),
            Line2D([], [], marker="s", ls="", color="#555", label="one LLM call of an agent session"),
            Line2D([], [], marker="D", ls="", color="#555", label="one whole deep-research task"),
-           Patch(color="#555", alpha=0.2, label="marker = mean; shade = mean ± 1 std (cut at 0)")]
-    axes[0].annotate("six request-level workloads\nand Copilot (uncached): see (b)", (8000, 1000), xytext=(30000, 6000),
-                     fontsize=7, color="#222", arrowprops=dict(arrowstyle="-", color="#999", lw=0.5))
-    axes[0].legend(handles=key, loc="upper right", frameon=False, fontsize=7)
+           Line2D([], [], marker="^", ls="", color="#555", label="one example of a training dataset"),
+           Patch(color="#555", alpha=0.2, label="marker = mean; shade = ±1 std of log10(tokens)")]
+    ax.legend(handles=key, loc="lower left", bbox_to_anchor=(0.0, 0.05), frameon=False, fontsize=7)
     fig.text(0.01, 0.005,
-             f"Black lines: input {a.cross_in:,.0f} and output {a.cross_out:,.0f} tokens (provisional quadrant lines). "
-             "Mooncake input and Copilot prompt include prefix-cached tokens; dashed = Copilot prompt minus cached tokens.\n"
-             "DeepResearch Bench: 4 systems × 100 tasks, Llama-3 tokenizer; one sample is a whole task "
-             "(input = user question, output = final report).",
-             fontsize=6.5, color="#555", va="bottom")
-    fig.tight_layout(rect=(0, 0.05, 1, 1))
+             f"Axes cross at input {a.cross_in:,.0f} / output {a.cross_out:,.0f} tokens (provisional). "
+             "Input includes prefix-cached tokens. Shade radius is a factor (×/÷ 10^std).\n"
+             "DeepResearch Bench: 4 systems × 100 tasks; input = user question, output = final report of the whole task. "
+             "\nOpenThoughts3: outputs capped near 16K by its generator. "
+             "Text datasets tokenised with the Llama-3 tokenizer.",
+             fontsize=6, color="#555", va="bottom")
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
     fig.savefig(a.out + ".png", dpi=200)
     fig.savefig(a.out + ".pdf")
     print(df.round(2).to_string(index=False))
