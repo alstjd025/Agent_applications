@@ -36,6 +36,8 @@ from multiprocessing import Pool
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.ticker
+import matplotlib.patches
 import numpy as np
 import pandas as pd
 
@@ -90,124 +92,144 @@ def deepresearch(cache):
     return d["prompt"], d["article"], d["system"]
 
 
-def summary(name, unit, inp, out, n=None, note=""):
+def raw_samples(cache):
+    """Per-sample (input, output) arrays of every drawn workload, read from the raw traces."""
+    S = {}
+    for app, name in (("code", "Azure LLM 2023 code"), ("conv", "Azure LLM 2023 conversation")):
+        d = pd.read_csv(os.path.join(HERE, f"azure/raw/2023/AzureLLMInferenceTrace_{app}.csv"))
+        S[name] = (d.ContextTokens.values, d.GeneratedTokens.values, "request")
+    d = pd.concat([pd.read_csv(os.path.join(HERE, f"burstgpt/raw/BurstGPT_without_fails_{k}.csv"),
+                               usecols=["Model", "Request tokens", "Response tokens", "Log Type"]) for k in (1, 2, 3)])
+    for lt, name in (("API log", "BurstGPT ChatGPT (API)"), ("Conversation log", "BurstGPT ChatGPT (conversation)")):
+        g = d[(d.Model == "ChatGPT") & (d["Log Type"] == lt)]
+        S[name] = (g["Request tokens"].values, g["Response tokens"].values, "request")
+    for f, name in (("conversation", "Mooncake conversation"), ("toolagent", "Mooncake tool & agent")):
+        r = [json.loads(l) for l in open(os.path.join(HERE, f"mooncake/raw/{f}_trace.jsonl"))]
+        S[name] = (np.array([x["input_length"] for x in r]), np.array([x["output_length"] for x in r]), "request")
+    P, C, K = copilot(cache)
+    S["Copilot coding agent"] = (P, C, "LLM call")
+    S["Copilot coding agent (uncached prompt)"] = (P - K, C, "LLM call")
+    dp, da, _ = deepresearch(cache)
+    S["DeepResearch Bench"] = (dp, da, "task")
+    return S
+
+
+def summary(name, unit, inp, out):
     inp, out = np.asarray(inp, float), np.asarray(out, float)
-    qi, qo = np.percentile(inp, [25, 50, 75]), np.percentile(out, [25, 50, 75])
-    return dict(workload=name, unit=unit, n=n or len(inp),
-                in_p25=qi[0], in_p50=qi[1], in_p75=qi[2], in_mean=inp.mean(),
-                out_p25=qo[0], out_p50=qo[1], out_p75=qo[2], out_mean=out.mean(), note=note)
+    li, lo = np.log10(np.maximum(inp, 1)), np.log10(np.maximum(out, 1))  # 0 tokens counted as 1
+    return dict(workload=name, unit=unit, n=len(inp),
+                in_mean=inp.mean(), in_std=inp.std(), in_p50=np.median(inp),
+                out_mean=out.mean(), out_std=out.std(), out_p50=np.median(out),
+                in_log10_std=li.std(), out_log10_std=lo.std(),
+                in_zero=int((inp <= 0).sum()), out_zero=int((out <= 0).sum()))
 
 
-def from_table(t, src, app, name):
-    r = t[(t.source == src) & (t.application == app)].iloc[0]
-    return dict(workload=name, unit="request", n=int(r.n),
-                **{k: float(r[k]) for k in ("in_p25", "in_p50", "in_p75", "in_mean",
-                                            "out_p25", "out_p50", "out_p75", "out_mean")},
-                note=str(r.note) if isinstance(r.note, str) else "")
+STYLE = {  # colour, marker
+    "Azure LLM 2023 code": ("#1f77b4", "o"),
+    "Azure LLM 2023 conversation": ("#6baed6", "o"),
+    "BurstGPT ChatGPT (API)": ("#d62728", "o"),
+    "BurstGPT ChatGPT (conversation)": ("#ff9896", "o"),
+    "Mooncake conversation": ("#2ca02c", "o"),
+    "Mooncake tool & agent": ("#74c476", "o"),
+    "Copilot coding agent": ("#9467bd", "s"),
+    "Copilot coding agent (uncached prompt)": ("#9467bd", "s"),
+    "DeepResearch Bench": ("#ff7f0e", "D"),
+}
+LABEL = {  # text position in data coordinates (None = next to the point)
+    "Azure LLM 2023 code": (2300, 14),
+    "Azure LLM 2023 conversation": (1300, 72),
+    "BurstGPT ChatGPT (API)": (80, 30),
+    "BurstGPT ChatGPT (conversation)": (40, 420),
+    "Mooncake conversation": (26000, 230),
+    "Mooncake tool & agent": (9500, 120),
+    "Copilot coding agent": (110000, 2600),
+    "Copilot coding agent (uncached prompt)": (12000, 4200),
+    "DeepResearch Bench": (80, 16000),
+}
+
+
+LABEL_LIN = {  # label offsets in points per panel; None = not labelled in that panel
+    "(a)": {"Copilot coding agent": (8, 8), "DeepResearch Bench": (10, -3)},
+    "(b)": {"Azure LLM 2023 code": (60, -2), "Azure LLM 2023 conversation": (60, 22),
+            "BurstGPT ChatGPT (API)": (60, 18), "BurstGPT ChatGPT (conversation)": (20, 60),
+            "Mooncake conversation": (-10, 16), "Mooncake tool & agent": (8, -14),
+            "Copilot coding agent (uncached prompt)": (8, 10)},
+}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--table", default=os.path.join(HERE, "plots", "length_table.csv"))
     ap.add_argument("--cache", default="/home/nxclab/scratch/trace_plane")
     ap.add_argument("--out", default=os.path.join(HERE, "plots", "prefill_decode_plane"))
+    ap.add_argument("--cross-in", type=float, default=4000,
+                    help="input tokens where the vertical axis crosses (provisional, the user chooses)")
+    ap.add_argument("--cross-out", type=float, default=1000,
+                    help="output tokens where the horizontal axis crosses (provisional, the user chooses)")
     a = ap.parse_args()
     os.makedirs(a.cache, exist_ok=True)
+    S = raw_samples(a.cache)
+    df = pd.DataFrame([summary(k, u, i, o) for k, (i, o, u) in S.items()])
+    df.round(3).to_csv(a.out + ".csv", index=False)
 
-    t = pd.read_csv(a.table)
-    rows = [
-        from_table(t, "Azure LLM 2023", "code", "Azure LLM 2023 code"),
-        from_table(t, "Azure LLM 2023", "conversation", "Azure LLM 2023 conversation"),
-        from_table(t, "BurstGPT", "ChatGPT / API log", "BurstGPT ChatGPT (API)"),
-        from_table(t, "BurstGPT", "ChatGPT / Conversation log", "BurstGPT ChatGPT (conversation)"),
-        from_table(t, "Mooncake (Kimi)", "conversation", "Mooncake conversation"),
-        from_table(t, "Mooncake (Kimi)", "tool & agent", "Mooncake tool & agent"),
-    ]
-    P, C, K = copilot(a.cache)
-    rows.append(summary("Copilot coding agent", "LLM call", P, C, note="prompt includes prefix-cached tokens"))
-    rows.append(summary("Copilot coding agent (uncached prompt)", "LLM call", P - K, C,
-                        note="prompt minus cached tokens"))
-    dp, da, ds = deepresearch(a.cache)
-    rows.append(summary("DeepResearch Bench", "task", dp, da,
-                        note="4 systems x 100 tasks pooled; Llama-3 tokenizer; output = final report"))
-    for s in DRB_SYSTEMS:
-        m = ds == s
-        rows.append(summary(f"DeepResearch Bench / {s}", "task", dp[m], da[m], note="per system, not drawn"))
-    df = pd.DataFrame(rows)
-    df.round(1).to_csv(a.out + ".csv", index=False)
-
-    # ---- figure ----
     plt.rcParams.update({"font.family": "serif", "font.size": 8, "pdf.fonttype": 42})
-    fig, ax = plt.subplots(figsize=(6.0, 4.6))
-    style = {  # colour, marker
-        "Azure LLM 2023 code": ("#1f77b4", "o"),
-        "Azure LLM 2023 conversation": ("#6baed6", "o"),
-        "BurstGPT ChatGPT (API)": ("#d62728", "o"),
-        "BurstGPT ChatGPT (conversation)": ("#ff9896", "o"),
-        "Mooncake conversation": ("#2ca02c", "o"),
-        "Mooncake tool & agent": ("#98df8a", "o"),
-        "Copilot coding agent": ("#9467bd", "s"),
-        "DeepResearch Bench": ("#ff7f0e", "D"),
-    }
-    label_off = {  # text offset in points, chosen so labels do not collide
-        "Azure LLM 2023 code": (6, -10),
-        "Azure LLM 2023 conversation": None,
-        "BurstGPT ChatGPT (API)": (-6, -12),
-        "BurstGPT ChatGPT (conversation)": (-8, 8),
-        "Mooncake conversation": (6, 6),
-        "Mooncake tool & agent": (6, -11),
-        "Copilot coding agent": None,
-        "DeepResearch Bench": (8, 4),
-    }
-    for _, r in df.iterrows():
-        if r.workload not in style:
-            continue
-        col, mk = style[r.workload]
-        ax.errorbar(r.in_p50, r.out_p50,
-                    xerr=[[r.in_p50 - r.in_p25], [r.in_p75 - r.in_p50]],
-                    yerr=[[r.out_p50 - r.out_p25], [r.out_p75 - r.out_p50]],
-                    fmt=mk, color=col, ms=6, mec="white", mew=0.8, elinewidth=1.0, capsize=2, zorder=3,
-                    label=r.workload)
-        ax.plot(r.in_mean, r.out_mean, mk, mfc="none", mec=col, ms=6, mew=1.0, zorder=3)
-        if label_off[r.workload] is None:
-            continue
-        dx, dy = label_off[r.workload]
-        ax.annotate(r.workload, (r.in_p50, r.out_p50), xytext=(dx, dy), textcoords="offset points",
-                    ha="left" if dx > 0 else "right", fontsize=7, color="#222")
-    # Copilot uncached prompt: median only, joined to the total-prompt median
-    cu = df[df.workload == "Copilot coding agent (uncached prompt)"].iloc[0]
-    ct = df[df.workload == "Copilot coding agent"].iloc[0]
-    ax.plot([ct.in_p50, cu.in_p50], [ct.out_p50, cu.out_p50], ":", color="#9467bd", lw=1, zorder=2)
-    ax.plot(cu.in_p50, cu.out_p50, "s", mfc="none", mec="#9467bd", ms=6, mew=1.0, zorder=3)
-    arrow = dict(arrowstyle="-", color="#888", lw=0.6)
-    # labels in crowded places are placed in empty space with a leader line
-    for name, xy_text in (("Azure LLM 2023 conversation", (1300, 55)), ("Copilot coding agent", (22000, 1300))):
-        r = df[df.workload == name].iloc[0]
-        ax.annotate(name, (r.in_p50, r.out_p50), xytext=xy_text, fontsize=7, color="#222", arrowprops=arrow)
-    ax.annotate("Copilot coding agent,\nuncached part of prompt only", (cu.in_p50, cu.out_p50), xytext=(1500, 1100),
-                fontsize=7, color="#555", arrowprops=arrow)
-
-    ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_xlim(20, 3e5); ax.set_ylim(5, 5e4)
-    ax.set_xlabel("input tokens per sample (prefill load)")
-    ax.set_ylabel("output tokens per sample (decode load)")
-    ax.grid(True, which="major", ls=":", lw=0.5, color="#bbb")
-    ax.set_axisbelow(True)
+    # Linear axes (user decision 2026-12-14: no log axes). Marker = arithmetic mean, shaded ellipse =
+    # mean +- 1 standard deviation on each axis. Token counts cannot be negative, so the part of an
+    # ellipse below 0 is cut at the axes. Panel (a) shows the whole range, panel (b) the region
+    # near the origin where six of the nine points sit.
+    fig, axes = plt.subplots(1, 2, figsize=(11.0, 5.2))
+    panels = [(axes[0], (0, 140000), (0, 28000), "(a) whole range"),
+              (axes[1], (0, 16000), (0, 2000), "(b) near the origin")]
+    t = np.linspace(0, 2 * np.pi, 300)
+    for ax, xl, yl, title in panels:
+        for _, r in df.iterrows():
+            col, mk = STYLE[r.workload]
+            unc = "uncached" in r.workload
+            ex = r.in_mean + r.in_std * np.cos(t); ey = r.out_mean + r.out_std * np.sin(t)
+            ex, ey = np.maximum(ex, 0), np.maximum(ey, 0)
+            if unc:
+                ax.plot(ex, ey, "--", color=col, lw=0.8, alpha=0.7, zorder=1)
+            else:
+                ax.fill(ex, ey, color=col, alpha=0.14, lw=0, zorder=1)
+            ax.plot(r.in_mean, r.out_mean, mk, color=col if not unc else "white", mec=col, ms=6, mew=1.2, zorder=3)
+            if xl[0] <= r.in_mean <= xl[1] and yl[0] <= r.out_mean <= yl[1]:
+                name = "Copilot, uncached prompt only" if unc else r.workload
+                if r.workload not in LABEL_LIN[title[:3]]:
+                    continue
+                tx, ty = LABEL_LIN[title[:3]][r.workload]
+                ax.annotate(name, (r.in_mean, r.out_mean), xytext=(tx, ty), textcoords="offset points",
+                            fontsize=7, color="#222", ha="left" if tx >= 0 else "right",
+                            arrowprops=dict(arrowstyle="-", color="#999", lw=0.5), zorder=4)
+        ax.set_xlim(*xl); ax.set_ylim(*yl)
+        # quadrant lines through the crossing point
+        ax.axvline(a.cross_in, color="#222", lw=1.0, zorder=2)
+        ax.axhline(a.cross_out, color="#222", lw=1.0, zorder=2)
+        ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v/1000:g}k" if v else "0"))
+        ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v/1000:g}k" if v else "0"))
+        ax.grid(True, ls=":", lw=0.4, color="#ccc"); ax.set_axisbelow(True)
+        ax.set_xlabel("input tokens per sample (prefill load)")
+        ax.set_ylabel("output tokens per sample (decode load)")
+        ax.set_title(title, fontsize=8, loc="left")
+    # panel (a): mark the region drawn in panel (b)
+    axes[0].add_patch(matplotlib.patches.Rectangle((0, 0), 16000, 2000, fill=False, ec="#555", lw=0.8, ls="-."))
     from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
     key = [Line2D([], [], marker="o", ls="", color="#555", label="one request"),
            Line2D([], [], marker="s", ls="", color="#555", label="one LLM call of an agent session"),
            Line2D([], [], marker="D", ls="", color="#555", label="one whole deep-research task"),
-           Line2D([], [], marker="o", ls="", mfc="#555", mec="#555", label="filled = median, bars = p25-p75"),
-           Line2D([], [], marker="o", ls="", mfc="none", mec="#555", label="hollow = mean")]
-    ax.legend(handles=key, loc="upper right", frameon=False, fontsize=7)
+           Patch(color="#555", alpha=0.2, label="marker = mean; shade = mean ± 1 std (cut at 0)")]
+    axes[0].annotate("six request-level workloads\nand Copilot (uncached): see (b)", (8000, 1000), xytext=(30000, 6000),
+                     fontsize=7, color="#222", arrowprops=dict(arrowstyle="-", color="#999", lw=0.5))
+    axes[0].legend(handles=key, loc="upper right", frameon=False, fontsize=7)
     fig.text(0.01, 0.005,
-             "Mooncake input and Copilot prompt include prefix-cached tokens. DeepResearch Bench: 4 systems x 100 tasks, "
-             "Llama-3 tokenizer;\ninput is only the user question, output is the final report of a whole multi-call task.",
-             fontsize=6, color="#555", va="bottom")
+             f"Black lines: input {a.cross_in:,.0f} and output {a.cross_out:,.0f} tokens (provisional quadrant lines). "
+             "Mooncake input and Copilot prompt include prefix-cached tokens; dashed = Copilot prompt minus cached tokens.\n"
+             "DeepResearch Bench: 4 systems × 100 tasks, Llama-3 tokenizer; one sample is a whole task "
+             "(input = user question, output = final report).",
+             fontsize=6.5, color="#555", va="bottom")
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     fig.savefig(a.out + ".png", dpi=200)
     fig.savefig(a.out + ".pdf")
-    print(df[["workload", "unit", "n", "in_p50", "in_mean", "out_p50", "out_mean"]].round(0).to_string(index=False))
+    print(df.round(2).to_string(index=False))
 
 
 if __name__ == "__main__":
