@@ -1,0 +1,4 @@
+budget,system,source,admitted_slo_pct,rejection_pct,n_repeats
+half,Llumnix SLO,sim,84.693,27.176,1
+half,PolyServe,measured,96.843,22.616,2
+half,FluidServe,measured,99.801,12.281,1

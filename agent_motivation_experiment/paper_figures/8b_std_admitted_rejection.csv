@@ -1,0 +1,21 @@
+budget,system,colour_key,metric,value,value_min,value_max,n_repeats,source,files
+std,Llumnix SLO,slo,admitted_slo_pct,66.444,66.444,66.444,1,sim,/home/nxclab/scratch/simreplay/sim19/score_slot_std.json
+std,Llumnix SLO,slo,rejection_pct,38.356,38.356,38.356,1,sim,/home/nxclab/scratch/simreplay/sim19/score_slot_std.json
+std,Llumnix SLO,slo,all_arrivals_pct,40.859,40.859,40.859,1,sim,/home/nxclab/scratch/simreplay/sim19/score_slot_std.json
+std,Llumnix SLO,slo,goodput_tok_s,60419.045,60419.045,60419.045,1,sim,/home/nxclab/scratch/simreplay/sim19/score_slot_std.json
+std,PolyServe,polyserve,admitted_slo_pct,99.123,99.067,99.178,2,measured,/home/nxclab/scratch/exp176/scores/261121_2246_exp174hr1_polyservept75_shift62/score.json /home/nxclab/scratch/exp176/scores/261122_0242_exp174hr2_polyservept75_shift62/score.json
+std,PolyServe,polyserve,rejection_pct,21.287,21.144,21.43,2,measured,/home/nxclab/scratch/exp176/scores/261121_2246_exp174hr1_polyservept75_shift62/score.json /home/nxclab/scratch/exp176/scores/261122_0242_exp174hr2_polyservept75_shift62/score.json
+std,PolyServe,polyserve,all_arrivals_pct,77.947,77.77,78.125,2,measured,/home/nxclab/scratch/exp176/scores/261121_2246_exp174hr1_polyservept75_shift62/score.json /home/nxclab/scratch/exp176/scores/261122_0242_exp174hr2_polyservept75_shift62/score.json
+std,PolyServe,polyserve,goodput_tok_s,74225.613,74193.988,74257.237,2,measured,/home/nxclab/scratch/exp176/scores/261121_2246_exp174hr1_polyservept75_shift62/score.json /home/nxclab/scratch/exp176/scores/261122_0242_exp174hr2_polyservept75_shift62/score.json
+std,llm-d,llmd,admitted_slo_pct,99.743,99.743,99.743,1,measured,/home/nxclab/scratch/exp176/scores/261215_0023_exp183r1_llmdslot75_shift62/score.json
+std,llm-d,llmd,rejection_pct,69.991,69.991,69.991,1,measured,/home/nxclab/scratch/exp176/scores/261215_0023_exp183r1_llmdslot75_shift62/score.json
+std,llm-d,llmd,all_arrivals_pct,29.92,29.92,29.92,1,measured,/home/nxclab/scratch/exp176/scores/261215_0023_exp183r1_llmdslot75_shift62/score.json
+std,llm-d,llmd,goodput_tok_s,27988.68,27988.68,27988.68,1,measured,/home/nxclab/scratch/exp176/scores/261215_0023_exp183r1_llmdslot75_shift62/score.json
+std,vLLM,vllmrouter,admitted_slo_pct,,,,0,none,
+std,vLLM,vllmrouter,rejection_pct,,,,0,none,
+std,vLLM,vllmrouter,all_arrivals_pct,,,,0,none,
+std,vLLM,vllmrouter,goodput_tok_s,,,,0,none,
+std,FluidServe,fluidserve,admitted_slo_pct,99.033,98.787,99.278,2,measured,/home/nxclab/scratch/exp176/scores/261123_1907_exp178hr1_fsxdual_shift62/score.json /home/nxclab/scratch/exp176/scores/261123_2017_exp178hr2_fsxdual_shift62/score.json
+std,FluidServe,fluidserve,rejection_pct,9.745,9.609,9.882,2,measured,/home/nxclab/scratch/exp176/scores/261123_1907_exp178hr1_fsxdual_shift62/score.json /home/nxclab/scratch/exp176/scores/261123_2017_exp178hr2_fsxdual_shift62/score.json
+std,FluidServe,fluidserve,all_arrivals_pct,89.181,88.833,89.53,2,measured,/home/nxclab/scratch/exp176/scores/261123_1907_exp178hr1_fsxdual_shift62/score.json /home/nxclab/scratch/exp176/scores/261123_2017_exp178hr2_fsxdual_shift62/score.json
+std,FluidServe,fluidserve,goodput_tok_s,84161.877,83979.975,84343.78,2,measured,/home/nxclab/scratch/exp176/scores/261123_1907_exp178hr1_fsxdual_shift62/score.json /home/nxclab/scratch/exp176/scores/261123_2017_exp178hr2_fsxdual_shift62/score.json
