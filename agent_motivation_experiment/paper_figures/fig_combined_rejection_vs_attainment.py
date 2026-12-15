@@ -95,10 +95,10 @@ def draw(df, xcol, out, xlabel, logx=False, connect=False, iso=False):
             ax.xaxis.set_major_formatter(ps.kfmt())
         else:
             ax.set_xlim(0, 105); ax.set_xticks([0, 25, 50, 75, 100])
-        # rejection axis inverted (author 2026-12-15): 0 % at the top, so the good corner is the upper right
-        ax.set_ylim(78, -3)
+        # both axes start at 0 in the lower left (author 2026-12-15, after trying a reversed rejection axis)
+        ax.set_ylim(-3, 78)
         ax.set_xlabel(xlabel, labelpad=1.5)
-        ax.set_ylabel("Rejection rate (%)\n(axis reversed)", labelpad=2, linespacing=1.15)
+        ax.set_ylabel("Rejection rate (%)", labelpad=2)
         for side in ("left", "bottom", "top", "right"):
             ax.spines[side].set_visible(True)
         ax.grid(**ps.GRID); ax.set_axisbelow(True)
