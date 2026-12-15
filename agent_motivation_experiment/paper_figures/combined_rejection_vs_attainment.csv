@@ -11,4 +11,5 @@ env,system,source,admitted,rejection,goodput,n
 "8B x 8, standard",FluidServe,measured,99.033,9.745,84161.877,2
 "8B x 8, half budget",Llumnix SLO,sim,84.693,27.176,64954.004,1
 "8B x 8, half budget",PolyServe,measured,96.843,22.616,69936.171,2
+"8B x 8, half budget",vLLM,measured,24.885,0.0,20267.064,1
 "8B x 8, half budget",FluidServe,measured,99.801,12.281,81883.055,1

@@ -14,11 +14,11 @@ half,llm-d,llmd,rejection_pct,,,,0,none,
 half,llm-d,llmd,all_arrivals_pct,,,,0,none,
 half,llm-d,llmd,goodput_tok_s,,,,0,none,
 half,llm-d,llmd,req_goodput_rps,,,,0,none,
-half,vLLM,vllmrouter,admitted_slo_pct,,,,0,none,
-half,vLLM,vllmrouter,rejection_pct,,,,0,none,
-half,vLLM,vllmrouter,all_arrivals_pct,,,,0,none,
-half,vLLM,vllmrouter,goodput_tok_s,,,,0,none,
-half,vLLM,vllmrouter,req_goodput_rps,,,,0,none,
+half,vLLM,vllmrouter,admitted_slo_pct,24.885,24.885,24.885,1,measured,/home/nxclab/scratch/exp176/scores/261215_0551_exp183r3_vllmcachet75_shift62h/score.json
+half,vLLM,vllmrouter,rejection_pct,0.0,0.0,0.0,1,measured,/home/nxclab/scratch/exp176/scores/261215_0551_exp183r3_vllmcachet75_shift62h/score.json
+half,vLLM,vllmrouter,all_arrivals_pct,23.775,23.775,23.775,1,measured,/home/nxclab/scratch/exp176/scores/261215_0551_exp183r3_vllmcachet75_shift62h/score.json
+half,vLLM,vllmrouter,goodput_tok_s,20267.064,20267.064,20267.064,1,measured,/home/nxclab/scratch/exp176/scores/261215_0551_exp183r3_vllmcachet75_shift62h/score.json
+half,vLLM,vllmrouter,req_goodput_rps,40.358,40.358,40.358,1,measured,/home/nxclab/scratch/exp176/scores/261215_0551_exp183r3_vllmcachet75_shift62h/score.json
 half,FluidServe,fluidserve,admitted_slo_pct,99.801,99.801,99.801,1,measured,/home/nxclab/scratch/exp176/scores/261123_1510_exp177bhr1_fsxdual_shift62h/score.json
 half,FluidServe,fluidserve,rejection_pct,12.281,12.281,12.281,1,measured,/home/nxclab/scratch/exp176/scores/261123_1510_exp177bhr1_fsxdual_shift62h/score.json
 half,FluidServe,fluidserve,all_arrivals_pct,87.434,87.434,87.434,1,measured,/home/nxclab/scratch/exp176/scores/261123_1510_exp177bhr1_fsxdual_shift62h/score.json

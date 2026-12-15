@@ -11,4 +11,5 @@ env,system,source,rejection,tok,req,n,tok_norm,req_norm
 "8B x 8, standard",FluidServe,measured,9.7454,84161.8773,151.4636,2,1.0,1.0
 "8B x 8, half budget",Llumnix SLO,sim,27.1764,64954.0045,104.7237,1,0.7933,0.705
 "8B x 8, half budget",PolyServe,measured,22.6156,69936.1715,127.2348,2,0.8541,0.8566
+"8B x 8, half budget",vLLM,measured,0.0,20267.0638,40.3585,1,0.2475,0.2717
 "8B x 8, half budget",FluidServe,measured,12.2813,81883.0547,148.5349,1,1.0,1.0

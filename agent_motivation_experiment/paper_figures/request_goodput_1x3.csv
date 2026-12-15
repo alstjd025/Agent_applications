@@ -12,5 +12,5 @@ std,FluidServe,req_goodput_rps,151.464,2,measured
 half,Llumnix SLO,req_goodput_rps,104.724,1,sim
 half,PolyServe,req_goodput_rps,127.235,2,measured
 half,llm-d,req_goodput_rps,,0,none
-half,vLLM,req_goodput_rps,,0,none
+half,vLLM,req_goodput_rps,40.358,1,measured
 half,FluidServe,req_goodput_rps,148.535,1,measured

@@ -52,7 +52,9 @@ CONFIG = {
         ("Llumnix SLO", "slo", [S("dash_slot_half")]),
         ("PolyServe", "polyserve", [M("261122_1804_exp176hr1_polyservept75_shift62h"), M("261122_2150_exp176hr2_polyservept75_shift62h")]),
         ("llm-d", "llmd", []),
-        ("vLLM", "vllmrouter", []),
+        # EXP-183d r3; 59.6 % client connection exhausted (counted as failed), and 53,986 requests placed by
+        # the gateway's round-robin fallback because the scheduler call failed (no restart)
+        ("vLLM", "vllmrouter", [M("261215_0551_exp183r3_vllmcachet75_shift62h")]),
         ("FluidServe", "fluidserve", [M("261123_1510_exp177bhr1_fsxdual_shift62h")]),
     ],
 }

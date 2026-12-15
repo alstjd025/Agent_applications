@@ -25,7 +25,7 @@ half,PolyServe,admitted_slo_pct,96.843,2,measured
 half,PolyServe,rejection_pct,22.616,2,measured
 half,llm-d,admitted_slo_pct,,0,none
 half,llm-d,rejection_pct,,0,none
-half,vLLM,admitted_slo_pct,,0,none
-half,vLLM,rejection_pct,,0,none
+half,vLLM,admitted_slo_pct,24.885,1,measured
+half,vLLM,rejection_pct,0.0,1,measured
 half,FluidServe,admitted_slo_pct,99.801,1,measured
 half,FluidServe,rejection_pct,12.281,1,measured
