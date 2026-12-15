@@ -1,0 +1,6 @@
+system,rejection_pct,rejection_min,rejection_max,admitted_slo_pct,admitted_min,admitted_max,n_repeats,rule,runs
+vLLM,0.0,0.0,0.0,21.72,21.63,21.81,2,"ladder95, standard budgets, swe per-token 7 s / 75 ms",260901_2137_exp109r1_vllmcachet75_shift 260901_2010_exp109r2_vllmcachet75_shift
+Llumnix SLO,15.27,15.03,15.51,51.62,51.41,51.83,2,"ladder95, standard budgets, swe per-token 7 s / 75 ms",261119_1929_exp168hr1_slot75inc_shift 261119_2042_exp168hr2_slot75inc_shift
+PolyServe,17.93,17.85,18.01,65.71,65.6,65.83,2,"ladder95, standard budgets, swe per-token 7 s / 75 ms",261122_0648_exp175hr1_polyservept75_shift 261122_1040_exp175hr2_polyservept75_shift
+llm-d,42.44,40.64,44.24,98.7,98.69,98.72,2,"ladder95, standard budgets, swe per-token 7 s / 75 ms",261119_0834_exp167r1_llmdslot75_shift 261119_1436_exp167r2_llmdslot75_shift
+FluidServe,15.0,15.0,15.0,99.98,99.98,99.98,1,"ladder95, standard budgets, swe per-token 7 s / 75 ms",261212_0047_exp181hr1_fsxdual62_shift
