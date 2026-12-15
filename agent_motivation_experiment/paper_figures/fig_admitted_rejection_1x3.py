@@ -88,3 +88,56 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# ---- goodput versions (author 2026-12-16): one bar per system, y = token or request goodput -------------
+def goodput_data():
+    d70 = pd.read_csv(os.path.join(HERE, "70b_admitted_rejection.csv")).assign(budget="70b", source="measured")
+    parts = [d70[["budget", "system", "metric", "value", "n_repeats", "source"]]]
+    for b in ("std", "half"):
+        parts.append(f8.table(b)[["budget", "system", "metric", "value", "n_repeats", "source"]])
+    df = pd.concat(parts, ignore_index=True)
+    return df[df.metric.isin(["goodput_tok_s", "req_goodput_rps"])]
+
+
+def goodput_figure(metric, ylabel, out, fmt):
+    """Absolute goodput per panel; each panel has its own y axis because the fleets differ ~7x."""
+    df = goodput_data()
+    df[df.metric == metric].round(3).to_csv(out + ".csv", index=False)
+    plt.rcParams.update(ps.STYLE)
+    fig, axes = plt.subplots(1, 3, figsize=(ps.TEXT_W, 1.9))
+    for ax, (title, b) in zip(axes, PANELS):
+        sub = df[(df.budget == b) & (df.metric == metric)]
+        top = sub.value.max()
+        labels = []
+        for i, lab in enumerate(SYSTEMS):
+            q = sub[sub.system == lab]
+            lab_txt = lab.replace("Llumnix SLO", "Llumnix\nSLO")
+            if q.empty or q.n_repeats.iloc[0] == 0:
+                ax.text(i, 0.03 * top, "n/a", ha="center", va="bottom", fontsize=6, color="#666")
+                labels.append(lab_txt)
+                continue
+            v = q.value.iloc[0]
+            ax.bar(i, v, 0.62, color=COLOR[lab], edgecolor="black", linewidth=0.6, zorder=2)
+            ax.text(i, v + 0.02 * top, fmt(v), ha="center", va="bottom", fontsize=5.5, zorder=3)
+            labels.append(lab_txt + ("\n(sim)" if q.source.iloc[0] == "sim" else ""))
+        ax.set_xticks(range(len(SYSTEMS))); ax.set_xticklabels(labels, fontsize=6.5)
+        ax.set_xlim(-0.6, len(SYSTEMS) - 0.4); ax.set_ylim(0, top * 1.15)
+        if metric == "goodput_tok_s":
+            ax.yaxis.set_major_formatter(ps.kfmt())
+        ax.set_title(title, fontsize=7, pad=3)
+        ax.grid(True, axis="y", **ps.GRID); ax.set_axisbelow(True)
+    axes[0].set_ylabel(ylabel)
+    keys = [Patch(facecolor=COLOR[s], edgecolor="black", linewidth=0.6, label=s) for s in SYSTEMS]
+    fig.legend(handles=keys, loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=len(keys), fontsize=ps.KEY_FS,
+               frameon=False, handler_map=ps.square_handler(keys), **ps.KEY_SQUARE, columnspacing=1.2)
+    fig.tight_layout(rect=(0, 0, 1, 0.88), pad=0.2, w_pad=0.8)
+    fig.savefig(out + ".png", dpi=300)
+    ps.save(fig, out + ".pdf")
+
+
+if __name__ == "__main__":
+    goodput_figure("goodput_tok_s", "Token goodput (tokens/s)", os.path.join(HERE, "token_goodput_1x3"),
+                   lambda v: f"{v/1000:.1f}k")
+    goodput_figure("req_goodput_rps", "Request goodput (req/s)", os.path.join(HERE, "request_goodput_1x3"),
+                   lambda v: f"{v:.1f}")
