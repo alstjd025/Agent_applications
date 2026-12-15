@@ -15,7 +15,11 @@ standard budgets (swe per-token: TTFT 7 s, 75 ms/token) by /home/nxclab/scratch/
   PolyServe (polyservept75)                EXP-175  261122_0648_exp175hr1_polyservept75_shift, 261122_1040_exp175hr2_polyservept75_shift
   llm-d (paper version, p90)               EXP-167  261119_0834_exp167r1_llmdslot75_shift, 261119_1436_exp167r2_llmdslot75_shift
   FluidServe v0.62 (fsxdual62)             EXP-181  261212_0047_exp181hr1_fsxdual62_shift (one run)
-  vLLM router                              no revision-period 70B run; the slot is marked n/a.
+  vLLM router (vllmcachet75)               EXP-109 (paper era, 2026-08-31/09-01, 2 runs), no revision-period run. Its run
+      directories are not on this server; the per-request ladder95 verdicts of both repeats are
+      (/NHNHOME/share/yhcho/nxclab_backup_1024/figure1_data/verdicts/). Author's decision 2026-12-15: requests
+      still running at the end (about 52 % of arrivals) count as admitted and failed: met / (arrivals - rejected)
+      over all arrivals of the run (Figure 1 of the paper used the first 59.25 min, which gives 24.3 / 24.2).
 The runs come from different sessions (2026-11-19, 11-22, 12-12); the caption must say so.
 
     python3 paper_figures/fig_70b_admitted_rejection.py
@@ -36,13 +40,25 @@ import paper_style as ps  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCORES = "/home/nxclab/scratch/fig70b/scores"
+VERDICTS = "/NHNHOME/share/yhcho/nxclab_backup_1024/figure1_data/verdicts"
+
+
+def load_score(run):
+    """Revision runs: the rescored dashboard JSON. EXP-109 (paper era): computed from its per-request verdicts,
+    unfinished requests counted as admitted and failed."""
+    if "exp109" not in run:
+        return json.load(open(f"{SCORES}/{run}/score.json"))
+    v = pd.read_csv(f"{VERDICTS}/{run}.csv")
+    n = len(v); rej = int(v.rejected.sum())
+    met = int((v.ladder_ok & ~v.rejected & ~v.errored & ~v.cutoff).sum())
+    return {"admitted": 100.0 * met / (n - rej), "rejected_pct": 100.0 * rej / n}
 OUT = os.path.join(HERE, "70b_admitted_rejection")
 
 SYSTEMS = [  # label, colour key, runs
     ("Llumnix SLO", "slo", ["261119_1929_exp168hr1_slot75inc_shift", "261119_2042_exp168hr2_slot75inc_shift"]),
     ("PolyServe", "polyserve", ["261122_0648_exp175hr1_polyservept75_shift", "261122_1040_exp175hr2_polyservept75_shift"]),
     ("llm-d", "llmd", ["261119_0834_exp167r1_llmdslot75_shift", "261119_1436_exp167r2_llmdslot75_shift"]),
-    ("vLLM", "vllmrouter", []),
+    ("vLLM", "vllmrouter", ["260901_2137_exp109r1_vllmcachet75_shift", "260901_2010_exp109r2_vllmcachet75_shift"]),
     ("FluidServe", "fluidserve", ["261212_0047_exp181hr1_fsxdual62_shift"]),
 ]
 
@@ -50,7 +66,7 @@ SYSTEMS = [  # label, colour key, runs
 def main():
     rows = []
     for label, ck, runs in SYSTEMS:
-        sc = [json.load(open(f"{SCORES}/{r}/score.json")) for r in runs]
+        sc = [load_score(r) for r in runs]
         for metric, key in (("admitted_slo_pct", "admitted"), ("rejection_pct", "rejected_pct")):
             v = np.array([s[key] for s in sc]) if sc else np.array([])
             rows.append(dict(system=label, metric=metric,

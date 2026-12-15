@@ -5,7 +5,7 @@ PolyServe,admitted_slo_pct,65.71,65.6,65.83,2,"ladder95, standard budgets, swe p
 PolyServe,rejection_pct,17.93,17.85,18.01,2,"ladder95, standard budgets, swe per-token 7 s / 75 ms",261122_0648_exp175hr1_polyservept75_shift 261122_1040_exp175hr2_polyservept75_shift
 llm-d,admitted_slo_pct,98.7,98.69,98.72,2,"ladder95, standard budgets, swe per-token 7 s / 75 ms",261119_0834_exp167r1_llmdslot75_shift 261119_1436_exp167r2_llmdslot75_shift
 llm-d,rejection_pct,42.44,40.64,44.24,2,"ladder95, standard budgets, swe per-token 7 s / 75 ms",261119_0834_exp167r1_llmdslot75_shift 261119_1436_exp167r2_llmdslot75_shift
-vLLM,admitted_slo_pct,,,,0,"ladder95, standard budgets, swe per-token 7 s / 75 ms",
-vLLM,rejection_pct,,,,0,"ladder95, standard budgets, swe per-token 7 s / 75 ms",
+vLLM,admitted_slo_pct,21.72,21.63,21.81,2,"ladder95, standard budgets, swe per-token 7 s / 75 ms",260901_2137_exp109r1_vllmcachet75_shift 260901_2010_exp109r2_vllmcachet75_shift
+vLLM,rejection_pct,0.0,0.0,0.0,2,"ladder95, standard budgets, swe per-token 7 s / 75 ms",260901_2137_exp109r1_vllmcachet75_shift 260901_2010_exp109r2_vllmcachet75_shift
 FluidServe,admitted_slo_pct,99.98,99.98,99.98,1,"ladder95, standard budgets, swe per-token 7 s / 75 ms",261212_0047_exp181hr1_fsxdual62_shift
 FluidServe,rejection_pct,15.0,15.0,15.0,1,"ladder95, standard budgets, swe per-token 7 s / 75 ms",261212_0047_exp181hr1_fsxdual62_shift
