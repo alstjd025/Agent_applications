@@ -14,7 +14,7 @@ Sources (ladder95; standard: swe per-token 7 s / 75 ms; half: chat 2.5 s / 25 ms
   Llumnix SLO is simulation at both budgets (author's decision 2026-12-15: the measured 8B run was invalid,
   the scheduler averaged 899 ms per decision). llm-d half budget is simulation (pending).
   FluidServe is v0.61 (no v0.62 run on 8B; v0.62 differs only in resetting an empty instance's threshold).
-  vLLM: EXP-183c runs pending.
+  vLLM standard: EXP-183c r3 (one run), client-side connection failures counted as failed requests; half pending.
 
     python3 paper_figures/fig_8b_admitted_rejection.py
 """
@@ -43,7 +43,9 @@ CONFIG = {
         ("Llumnix SLO", "slo", [S("score_slot_std.json")]),
         ("PolyServe", "polyserve", [M("261121_2246_exp174hr1_polyservept75_shift62"), M("261122_0242_exp174hr2_polyservept75_shift62")]),
         ("llm-d", "llmd", [M("261215_0023_exp183r1_llmdslot75_shift62")]),
-        ("vLLM", "vllmrouter", []),
+        # EXP-183c r3; 58.7 % of arrivals ended as client connection exhausted (no admission control, the queue
+        # grew from minute 20); counted as failed, as the author decided for the 70B vLLM's unfinished requests
+        ("vLLM", "vllmrouter", [M("261215_0426_exp183r3_vllmcachet75_shift62")]),
         ("FluidServe", "fluidserve", [M("261123_1907_exp178hr1_fsxdual_shift62"), M("261123_2017_exp178hr2_fsxdual_shift62")]),
     ],
     "half": [

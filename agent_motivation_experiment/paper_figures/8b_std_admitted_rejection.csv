@@ -11,10 +11,10 @@ std,llm-d,llmd,admitted_slo_pct,99.743,99.743,99.743,1,measured,/home/nxclab/scr
 std,llm-d,llmd,rejection_pct,69.991,69.991,69.991,1,measured,/home/nxclab/scratch/exp176/scores/261215_0023_exp183r1_llmdslot75_shift62/score.json
 std,llm-d,llmd,all_arrivals_pct,29.92,29.92,29.92,1,measured,/home/nxclab/scratch/exp176/scores/261215_0023_exp183r1_llmdslot75_shift62/score.json
 std,llm-d,llmd,goodput_tok_s,27988.68,27988.68,27988.68,1,measured,/home/nxclab/scratch/exp176/scores/261215_0023_exp183r1_llmdslot75_shift62/score.json
-std,vLLM,vllmrouter,admitted_slo_pct,,,,0,none,
-std,vLLM,vllmrouter,rejection_pct,,,,0,none,
-std,vLLM,vllmrouter,all_arrivals_pct,,,,0,none,
-std,vLLM,vllmrouter,goodput_tok_s,,,,0,none,
+std,vLLM,vllmrouter,admitted_slo_pct,24.602,24.602,24.602,1,measured,/home/nxclab/scratch/exp176/scores/261215_0426_exp183r3_vllmcachet75_shift62/score.json
+std,vLLM,vllmrouter,rejection_pct,0.0,0.0,0.0,1,measured,/home/nxclab/scratch/exp176/scores/261215_0426_exp183r3_vllmcachet75_shift62/score.json
+std,vLLM,vllmrouter,all_arrivals_pct,23.518,23.518,23.518,1,measured,/home/nxclab/scratch/exp176/scores/261215_0426_exp183r3_vllmcachet75_shift62/score.json
+std,vLLM,vllmrouter,goodput_tok_s,20083.983,20083.983,20083.983,1,measured,/home/nxclab/scratch/exp176/scores/261215_0426_exp183r3_vllmcachet75_shift62/score.json
 std,FluidServe,fluidserve,admitted_slo_pct,99.033,98.787,99.278,2,measured,/home/nxclab/scratch/exp176/scores/261123_1907_exp178hr1_fsxdual_shift62/score.json /home/nxclab/scratch/exp176/scores/261123_2017_exp178hr2_fsxdual_shift62/score.json
 std,FluidServe,fluidserve,rejection_pct,9.745,9.609,9.882,2,measured,/home/nxclab/scratch/exp176/scores/261123_1907_exp178hr1_fsxdual_shift62/score.json /home/nxclab/scratch/exp176/scores/261123_2017_exp178hr2_fsxdual_shift62/score.json
 std,FluidServe,fluidserve,all_arrivals_pct,89.181,88.833,89.53,2,measured,/home/nxclab/scratch/exp176/scores/261123_1907_exp178hr1_fsxdual_shift62/score.json /home/nxclab/scratch/exp176/scores/261123_2017_exp178hr2_fsxdual_shift62/score.json

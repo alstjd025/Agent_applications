@@ -1,0 +1,14 @@
+env,system,source,admitted,rejection,n
+70B x 4,Llumnix SLO,measured,51.62,15.27,2
+70B x 4,PolyServe,measured,65.71,17.93,2
+70B x 4,llm-d,measured,98.7,42.44,2
+70B x 4,vLLM,measured,21.72,0.0,2
+70B x 4,FluidServe,measured,99.98,15.0,1
+"8B x 8, standard",Llumnix SLO,sim,66.444,38.356,1
+"8B x 8, standard",PolyServe,measured,99.123,21.287,2
+"8B x 8, standard",llm-d,measured,99.743,69.991,1
+"8B x 8, standard",vLLM,measured,24.602,0.0,1
+"8B x 8, standard",FluidServe,measured,99.033,9.745,2
+"8B x 8, half budget",Llumnix SLO,sim,84.693,27.176,1
+"8B x 8, half budget",PolyServe,measured,96.843,22.616,2
+"8B x 8, half budget",FluidServe,measured,99.801,12.281,1

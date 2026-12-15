@@ -2,4 +2,5 @@ budget,system,source,admitted_slo_pct,rejection_pct,n_repeats
 std,Llumnix SLO,sim,66.444,38.356,1
 std,PolyServe,measured,99.123,21.287,2
 std,llm-d,measured,99.743,69.991,1
+std,vLLM,measured,24.602,0.0,1
 std,FluidServe,measured,99.033,9.745,2
