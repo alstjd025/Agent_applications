@@ -1,0 +1,12 @@
+system,run,kv_p50,batch_p50,seconds,window_s,row,kv_min,kv_max,batch_min,batch_max,n_repeats
+Llumnix SLO,261119_1929_exp168hr1_slot75inc_shift,91.57,895.0,3581.0,3581.49,run,,,,,
+Llumnix SLO,261119_2042_exp168hr2_slot75inc_shift,90.301,894.5,3580.0,3580.662,run,,,,,
+PolyServe,261122_0648_exp175hr1_polyservept75_shift,48.094,605.0,3581.0,3581.257,run,,,,,
+PolyServe,261122_1040_exp175hr2_polyservept75_shift,47.879,609.0,3581.0,3581.355,run,,,,,
+llm-d,261119_0834_exp167r1_llmdslot75_shift,40.7,376.5,3582.0,3581.663,run,,,,,
+llm-d,261119_1436_exp167r2_llmdslot75_shift,39.176,401.0,3581.0,3581.123,run,,,,,
+FluidServe,261212_0047_exp181hr1_fsxdual62_shift,45.148,589.0,3583.0,3583.088,run,,,,,
+Llumnix SLO,,90.936,894.75,,,system mean (drawn),90.301,91.57,894.5,895.0,2.0
+PolyServe,,47.987,607.0,,,system mean (drawn),47.879,48.094,605.0,609.0,2.0
+llm-d,,39.938,388.75,,,system mean (drawn),39.176,40.7,376.5,401.0,2.0
+FluidServe,,45.148,589.0,,,system mean (drawn),45.148,45.148,589.0,589.0,1.0
