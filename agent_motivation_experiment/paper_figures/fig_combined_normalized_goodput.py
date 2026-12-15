@@ -58,7 +58,7 @@ def points():
     return df
 
 
-def draw(df, col_norm, out, ylabel):
+def draw(df, col_norm, out, ylabel, swap=False):
     col = dict(ENV)
     st = dict(ps.STYLE)
     for k in ("font.size", "axes.labelsize", "xtick.labelsize", "ytick.labelsize"):
@@ -66,15 +66,21 @@ def draw(df, col_norm, out, ylabel):
     with plt.rc_context(st):
         fig, ax = plt.subplots(figsize=(ps.COL_W, 2.3))
         fig.subplots_adjust(left=0.14, right=0.97, top=0.97, bottom=0.32)
-        ax.axhline(1.0, color="#999", lw=0.6, ls="--", zorder=1)
+        (ax.axvline if swap else ax.axhline)(1.0, color="#999", lw=0.6, ls="--", zorder=1)
         for _, p in df.iterrows():
             mk = MARKER[p.system]; c = col[p.env]; sim = p.source == "sim"
-            ax.scatter([p.rejection], [p[col_norm]], marker=mk, s=SIZE[mk], zorder=3,
+            xy = ([p[col_norm]], [p.rejection]) if swap else ([p.rejection], [p[col_norm]])
+            ax.scatter(*xy, marker=mk, s=SIZE[mk], zorder=3,
                        facecolor="white" if sim else c, edgecolor=c if sim else "black",
                        linewidths=1.1 if sim else 0.5)
-        ax.set_xlim(-3, 78); ax.set_ylim(0, 1.12)
-        ax.set_xlabel("Rejection rate (%)", labelpad=1.5)
-        ax.set_ylabel(ylabel, labelpad=2, linespacing=1.15)
+        if swap:  # x = normalised goodput, y = rejection rate (author 2026-12-15)
+            ax.set_xlim(0, 1.12); ax.set_ylim(-3, 78)
+            ax.set_xlabel(ylabel.replace("\n", " "), labelpad=1.5)
+            ax.set_ylabel("Rejection rate (%)", labelpad=2)
+        else:
+            ax.set_xlim(-3, 78); ax.set_ylim(0, 1.12)
+            ax.set_xlabel("Rejection rate (%)", labelpad=1.5)
+            ax.set_ylabel(ylabel, labelpad=2, linespacing=1.15)
         for side in ("left", "bottom", "top", "right"):
             ax.spines[side].set_visible(True)
         ax.grid(**ps.GRID); ax.set_axisbelow(True)
@@ -99,6 +105,8 @@ def main():
          "Token goodput\n(normalised to FluidServe)")
     draw(df, "req_norm", os.path.join(HERE, "combined_norm_request_goodput_vs_rejection"),
          "Request goodput\n(normalised to FluidServe)")
+    draw(df, "req_norm", os.path.join(HERE, "combined_rejection_vs_norm_request_goodput"),
+         "Request goodput\n(normalised to FluidServe)", swap=True)
 
 
 if __name__ == "__main__":
