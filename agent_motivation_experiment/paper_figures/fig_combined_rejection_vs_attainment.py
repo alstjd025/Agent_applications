@@ -16,6 +16,7 @@ values from fig_8b_admitted_rejection.table(), so this figure cannot disagree wi
 import os
 import sys
 
+import numpy as np
 import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
@@ -56,7 +57,7 @@ def points():
     return pd.DataFrame(rows)
 
 
-def draw(df, xcol, out, xlabel, logx=False):
+def draw(df, xcol, out, xlabel, logx=False, connect=False, iso=False):
     col = dict(ENV)
     st = dict(ps.STYLE)
     for k in ("font.size", "axes.labelsize", "xtick.labelsize", "ytick.labelsize"):
@@ -64,6 +65,25 @@ def draw(df, xcol, out, xlabel, logx=False):
     with plt.rc_context(st):
         fig, ax = plt.subplots(figsize=(ps.COL_W, 2.3))
         fig.subplots_adjust(left=0.14, right=0.97, top=0.97, bottom=0.32)
+        if connect:  # same system across environments: a closed polygon (triangle with three points)
+            for lab in MARKER:
+                q = df[df.system == lab]
+                if len(q) < 2:
+                    continue
+                xs, ys = list(q[xcol]), list(q.rejection)
+                if len(q) > 2:
+                    xs.append(xs[0]); ys.append(ys[0])
+                ax.plot(xs, ys, color="#888", lw=0.7, ls="-", zorder=1)
+        if iso:  # all-arrivals attainment ~= admitted x (1 - rejection): rejection = 100 - 100 A / admitted
+            xx = np.linspace(1, 105, 400)
+            for A in (20, 40, 60, 80, 90):
+                yy = 100 - 100 * A / xx
+                ok = (yy >= -3) & (yy <= 78)
+                ax.plot(xx[ok], yy[ok], color="#bbbbbb", lw=0.6, ls="--", zorder=0)
+                j = np.flatnonzero(ok)
+                if len(j):
+                    k = j[-1]
+                    ax.text(xx[k] - 0.5, yy[k] + 1.5, f"{A}%", fontsize=5, color="#888", ha="right", va="top")
         for _, p in df.iterrows():
             mk = MARKER[p.system]; c = col[p.env]
             sim = p.source == "sim"
@@ -100,6 +120,8 @@ def main():
     df.round(3).to_csv(OUT + ".csv", index=False)
     print(df.round(2).to_string(index=False))
     draw(df, "admitted", OUT, "SLO attainment of admitted requests (%)")
+    draw(df, "admitted", OUT + "_connected", "SLO attainment of admitted requests (%)", connect=True)
+    draw(df, "admitted", OUT + "_connected_iso", "SLO attainment of admitted requests (%)", connect=True, iso=True)
     draw(df, "goodput", os.path.join(HERE, "combined_rejection_vs_goodput"), "Token goodput (tokens/s, log scale)", logx=True)
 
 
