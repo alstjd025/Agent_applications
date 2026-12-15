@@ -1,0 +1,8 @@
+system,run,rejected_checked,rejected_total,at_decision_pct,any_wait_pct
+Llumnix SLO,261119_1929_exp168hr1_slot75inc_shift,15177,15177,62.647,84.358
+Llumnix SLO,261119_2042_exp168hr2_slot75inc_shift,14708,14708,59.525,81.269
+PolyServe,261122_0648_exp175hr1_polyservept75_shift,17650,17650,99.609,100.0
+PolyServe,261122_1040_exp175hr2_polyservept75_shift,17498,17498,99.497,100.0
+llm-d,261119_0834_exp167r1_llmdslot75_shift,43541,43541,98.757,98.771
+llm-d,261119_1436_exp167r2_llmdslot75_shift,40038,40038,98.486,98.499
+FluidServe,261212_0047_exp181hr1_fsxdual62_shift,14715,14715,80.442,80.605
