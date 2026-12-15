@@ -31,7 +31,7 @@ OUT = os.path.join(HERE, "admitted_rejection_1x3")
 SYSTEMS = ["Llumnix SLO", "PolyServe", "llm-d", "vLLM", "FluidServe"]
 # Figure 1 scatter ramp (figure1_scripts/scatter/fig_goodput_vs_attainment.py)
 COLOR = {"Llumnix SLO": "#a1dab4", "PolyServe": "#41b6c4", "llm-d": "#b3a2c9", "vLLM": "#ffffcc",
-         "FluidServe": "#253494"}
+         "FluidServe": "#fc9272"}  # light red (author 2026-12-16; was dark blue #253494)
 PANELS = [("(a) Llama-3.1-70B x 4", "70b"), ("(b) Llama-3.1-8B x 8, standard budget", "std"),
           ("(c) Llama-3.1-8B x 8, half budget", "half")]
 
