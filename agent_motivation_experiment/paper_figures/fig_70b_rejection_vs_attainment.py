@@ -5,11 +5,12 @@
   70b_rejection_vs_attainment.csv   exactly the values drawn
 
 One point per scheduler, Llama-3.1-70B x 4, the mixed one-hour trace:
-  x = rejection rate: share of all arrivals the scheduler rejected (%)
-  y = SLO attainment of the admitted requests: met / (arrivals - rejected), ladder95 (%)
+  x = SLO attainment of the admitted requests: met / (arrivals - rejected), ladder95 (%)
+  y = rejection rate: share of all arrivals the scheduler rejected (%)
+  (axes swapped at the author's request, 2026-12-15)
 The point is the mean over the repeats; the min..max of the repeats is drawn as thin bars when it
-is wider than the marker. Upper left is the good corner: few rejections and the admitted requests
-meet their SLO.
+is wider than the marker. Lower right is the good corner: the admitted requests meet their SLO and
+few are rejected.
 
 Style follows Figure 1 (figure1_scripts/scatter/fig_goodput_vs_attainment.py): the paper's five-step
 colour ramp, a star for FluidServe and circles for the baselines, name next to the marker, closed frame
@@ -40,9 +41,18 @@ ARMS = [  # label in the source CSV, label drawn, colour, label to the left?
     ("vLLM", "vLLM", "#ffffcc", False),
     ("Llumnix SLO", "Llumnix SLO", "#a1dab4", False),
     ("PolyServe", "PolyServe", "#41b6c4", False),
-    ("llm-d", "llm-d", "#b3a2c9", True),
-    ("FluidServe", "FluidServe", "#253494", False),
+    ("llm-d", "llm-d", "#b3a2c9", True),  # x near 100: label on the left
+    ("FluidServe", "FluidServe", "#253494", True),
 ]
+
+
+# label offset (points) and alignment per arm, chosen so no two labels overlap
+LABEL_AT = {
+    "FluidServe": (0, -9, "center", "top"),
+    "llm-d": (-8, 0, "right", "center"),
+    "Llumnix SLO": (-8, 0, "right", "center"),
+    "PolyServe": (0, 8, "center", "bottom"),
+}
 
 
 def main():
@@ -66,20 +76,20 @@ def main():
         for (src, lab, col, left), (_, p) in zip(ARMS, df.iterrows()):
             star = lab == "FluidServe"
             if p.n_repeats > 1:
-                ax.plot([p.rejection_min, p.rejection_max], [p.admitted_slo_pct] * 2, color="#555", lw=0.6, zorder=2)
-                ax.plot([p.rejection_pct] * 2, [p.admitted_min, p.admitted_max], color="#555", lw=0.6, zorder=2)
-            ax.scatter([p.rejection_pct], [p.admitted_slo_pct], marker="*" if star else "o",
+                ax.plot([p.admitted_min, p.admitted_max], [p.rejection_pct] * 2, color="#555", lw=0.6, zorder=2)
+                ax.plot([p.admitted_slo_pct] * 2, [p.rejection_min, p.rejection_max], color="#555", lw=0.6, zorder=2)
+            ax.scatter([p.admitted_slo_pct], [p.rejection_pct], marker="*" if star else "o",
                        s=95 * 1.44 if star else 34 * 1.44, facecolor=col, edgecolor="black", linewidths=0.7, zorder=3)
-            dx = -7 if left else (9 if star else 7)
-            ax.annotate(lab, (p.rejection_pct, p.admitted_slo_pct), xytext=(dx, 0), textcoords="offset points",
-                        ha="right" if left else "left", va="center", fontsize=6.5,
+            dx, dy, ha, va = LABEL_AT.get(lab, (7, 0, "left", "center"))
+            ax.annotate(lab, (p.admitted_slo_pct, p.rejection_pct), xytext=(dx, dy), textcoords="offset points",
+                        ha=ha, va=va, fontsize=6.5,
                         fontweight="bold" if star else "normal", zorder=4)
-        ax.set_xlim(-3, 55)
-        ax.set_ylim(0, 112)
-        ax.set_yticks([0, 25, 50, 75, 100])
-        ax.set_xticks([0, 10, 20, 30, 40, 50])
-        ax.set_xlabel("Rejection rate (%)", labelpad=1.5)
-        ax.set_ylabel("SLO attainment of\nadmitted requests (%)", labelpad=2, linespacing=1.15)
+        ax.set_xlim(0, 112)
+        ax.set_ylim(-3, 55)
+        ax.set_xticks([0, 25, 50, 75, 100])
+        ax.set_yticks([0, 10, 20, 30, 40, 50])
+        ax.set_xlabel("SLO attainment of admitted requests (%)", labelpad=1.5)
+        ax.set_ylabel("Rejection rate (%)", labelpad=2)
         for side in ("left", "bottom", "top", "right"):
             ax.spines[side].set_visible(True)
         ax.grid(**ps.GRID)
