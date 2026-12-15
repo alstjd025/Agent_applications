@@ -40,24 +40,23 @@ def points():
     for lab in MARKER:
         a = d[(d.system == lab) & (d.metric == "admitted_slo_pct")]
         r = d[(d.system == lab) & (d.metric == "rejection_pct")]
+        g = d[(d.system == lab) & (d.metric == "goodput_tok_s")]
         if len(a) and a.n_repeats.iloc[0] > 0:
             rows.append(dict(env=ENV[0][0], system=lab, source="measured", admitted=a.value.iloc[0],
-                             rejection=r.value.iloc[0], n=int(a.n_repeats.iloc[0])))
+                             rejection=r.value.iloc[0], goodput=g.value.iloc[0], n=int(a.n_repeats.iloc[0])))
     for env, b in ((ENV[1][0], "std"), (ENV[2][0], "half")):
         t = f8.table(b)
         for lab in MARKER:
             a = t[(t.system == lab) & (t.metric == "admitted_slo_pct")].iloc[0]
             r = t[(t.system == lab) & (t.metric == "rejection_pct")].iloc[0]
+            g = t[(t.system == lab) & (t.metric == "goodput_tok_s")].iloc[0]
             if a.n_repeats > 0:
                 rows.append(dict(env=env, system=lab, source=a.source, admitted=a.value, rejection=r.value,
-                                 n=int(a.n_repeats)))
+                                 goodput=g.value, n=int(a.n_repeats)))
     return pd.DataFrame(rows)
 
 
-def main():
-    df = points()
-    df.round(3).to_csv(OUT + ".csv", index=False)
-    print(df.round(2).to_string(index=False))
+def draw(df, xcol, out, xlabel, logx=False):
     col = dict(ENV)
     st = dict(ps.STYLE)
     for k in ("font.size", "axes.labelsize", "xtick.labelsize", "ytick.labelsize"):
@@ -68,13 +67,18 @@ def main():
         for _, p in df.iterrows():
             mk = MARKER[p.system]; c = col[p.env]
             sim = p.source == "sim"
-            ax.scatter([p.admitted], [p.rejection], marker=mk, s=SIZE[mk], zorder=3,
+            ax.scatter([p[xcol]], [p.rejection], marker=mk, s=SIZE[mk], zorder=3,
                        facecolor="white" if sim else c, edgecolor=c if sim else "black",
                        linewidths=1.1 if sim else 0.5)
-        ax.set_xlim(0, 105); ax.set_ylim(-3, 78)
-        ax.set_xticks([0, 25, 50, 75, 100])
-        ax.set_xlabel("SLO attainment of admitted requests (%)", labelpad=1.5)
-        ax.set_ylabel("Rejection rate (%)", labelpad=2)
+        if logx:
+            ax.set_xscale("log"); ax.set_xlim(1500, 150000)
+            ax.xaxis.set_major_formatter(ps.kfmt())
+        else:
+            ax.set_xlim(0, 105); ax.set_xticks([0, 25, 50, 75, 100])
+        # rejection axis inverted (author 2026-12-15): 0 % at the top, so the good corner is the upper right
+        ax.set_ylim(78, -3)
+        ax.set_xlabel(xlabel, labelpad=1.5)
+        ax.set_ylabel("Rejection rate (%)\n(axis reversed)", labelpad=2, linespacing=1.15)
         for side in ("left", "bottom", "top", "right"):
             ax.spines[side].set_visible(True)
         ax.grid(**ps.GRID); ax.set_axisbelow(True)
@@ -83,12 +87,20 @@ def main():
         env_keys = [Line2D([], [], marker="s", ls="", color=c, markersize=4.5, label=e) for e, c in ENV]
         env_keys.append(Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="#555",
                                markersize=4.5, label="hollow = simulation"))
-        l1 = fig.legend(handles=sys_keys, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=3, fontsize=6,
-                        frameon=False, handletextpad=0.2, columnspacing=0.8)
+        fig.legend(handles=sys_keys, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=3, fontsize=6,
+                   frameon=False, handletextpad=0.2, columnspacing=0.8)
         fig.legend(handles=env_keys, loc="lower right", bbox_to_anchor=(0.99, 0.0), ncol=1, fontsize=6,
                    frameon=False, handletextpad=0.2, labelspacing=0.25)
-        fig.savefig(OUT + ".png", dpi=300)
-        ps.save(fig, OUT + ".pdf")
+        fig.savefig(out + ".png", dpi=300)
+        ps.save(fig, out + ".pdf")
+
+
+def main():
+    df = points()
+    df.round(3).to_csv(OUT + ".csv", index=False)
+    print(df.round(2).to_string(index=False))
+    draw(df, "admitted", OUT, "SLO attainment of admitted requests (%)")
+    draw(df, "goodput", os.path.join(HERE, "combined_rejection_vs_goodput"), "Token goodput (tokens/s, log scale)", logx=True)
 
 
 if __name__ == "__main__":
