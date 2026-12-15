@@ -97,44 +97,56 @@ def goodput_data():
     for b in ("std", "half"):
         parts.append(f8.table(b)[["budget", "system", "metric", "value", "n_repeats", "source"]])
     df = pd.concat(parts, ignore_index=True)
-    return df[df.metric.isin(["goodput_tok_s", "req_goodput_rps"])]
+    return df[df.metric.isin(["goodput_tok_s", "req_goodput_rps", "rejection_pct"])]
 
 
 def goodput_figure(metric, ylabel, out, fmt):
-    """Absolute goodput per panel; each panel has its own y axis because the fleets differ ~7x."""
+    """Per system two adjacent bars: goodput (solid, left axis, own range per panel because the fleets
+    differ ~7x) and rejection rate (hatched, right axis, 0-100 %) (author 2026-12-16)."""
     df = goodput_data()
-    df[df.metric == metric].round(3).to_csv(out + ".csv", index=False)
+    df[df.metric.isin([metric, "rejection_pct"])].round(3).to_csv(out + ".csv", index=False)
     plt.rcParams.update(ps.STYLE)
     fig, axes = plt.subplots(1, 3, figsize=(ps.TEXT_W, 1.9))
-    for ax, (title, b) in zip(axes, PANELS):
-        sub = df[(df.budget == b) & (df.metric == metric)]
-        top = sub.value.max()
+    w = 0.38
+    for k, (ax, (title, b)) in enumerate(zip(axes, PANELS)):
+        sub = df[df.budget == b]
+        g = sub[sub.metric == metric]
+        top = g.value.max()
+        ax2 = ax.twinx()
         labels = []
         for i, lab in enumerate(SYSTEMS):
-            q = sub[sub.system == lab]
+            q = g[g.system == lab]
+            r = sub[(sub.metric == "rejection_pct") & (sub.system == lab)]
             lab_txt = lab.replace("Llumnix SLO", "Llumnix\nSLO")
             if q.empty or q.n_repeats.iloc[0] == 0:
                 ax.text(i, 0.03 * top, "n/a", ha="center", va="bottom", fontsize=6, color="#666")
                 labels.append(lab_txt)
                 continue
-            v = q.value.iloc[0]
-            ax.bar(i, v, 0.62, color=COLOR[lab], edgecolor="black", linewidth=0.6, zorder=2)
-            ax.text(i, v + 0.02 * top, fmt(v), ha="center", va="bottom", fontsize=5.5, zorder=3)
+            v = q.value.iloc[0]; rv = r.value.iloc[0]
+            ax.bar(i - w / 2, v, w, color=COLOR[lab], edgecolor="black", linewidth=0.6, zorder=2)
+            ax.text(i - w / 2, v + 0.02 * top, fmt(v), ha="center", va="bottom", fontsize=5, zorder=3)
+            ax2.bar(i + w / 2, rv, w, color=COLOR[lab], edgecolor="black", hatch="////", linewidth=0.6, zorder=2)
+            ax2.text(i + w / 2, rv + 2, f"{rv:.0f}%", ha="center", va="bottom", fontsize=5, zorder=3)
             labels.append(lab_txt + ("\n(sim)" if q.source.iloc[0] == "sim" else ""))
-        ax.set_xticks(range(len(SYSTEMS))); ax.set_xticklabels(labels, fontsize=6.5)
-        ax.set_xlim(-0.6, len(SYSTEMS) - 0.4); ax.set_ylim(0, top * 1.15)
+        ax.set_xticks(range(len(SYSTEMS))); ax.set_xticklabels(labels, fontsize=5.8)
+        ax.set_xlim(-0.6, len(SYSTEMS) - 0.4); ax.set_ylim(0, top * 1.18)
+        ax2.set_ylim(0, 118); ax2.set_yticks([0, 25, 50, 75, 100])
+        ax2.tick_params(axis="y", labelsize=6.5)
         if metric == "goodput_tok_s":
             ax.yaxis.set_major_formatter(ps.kfmt())
         ax.set_title(title, fontsize=7, pad=3)
         ax.grid(True, axis="y", **ps.GRID); ax.set_axisbelow(True)
+        if k == 2:
+            ax2.set_ylabel("Rejection rate (%)", fontsize=7)
     axes[0].set_ylabel(ylabel)
     keys = [Patch(facecolor=COLOR[s], edgecolor="black", linewidth=0.6, label=s) for s in SYSTEMS]
+    keys += [Patch(facecolor="white", edgecolor="black", linewidth=0.6, label=ylabel.split(" (")[0] + " (left axis)"),
+             Patch(facecolor="white", edgecolor="black", hatch="////", linewidth=0.6, label="Rejection rate (right axis)")]
     fig.legend(handles=keys, loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=len(keys), fontsize=ps.KEY_FS,
-               frameon=False, handler_map=ps.square_handler(keys), **ps.KEY_SQUARE, columnspacing=1.2)
-    fig.tight_layout(rect=(0, 0, 1, 0.88), pad=0.2, w_pad=0.8)
+               frameon=False, handler_map=ps.square_handler(keys), **ps.KEY_SQUARE, columnspacing=1.0)
+    fig.tight_layout(rect=(0, 0, 1, 0.88), pad=0.2, w_pad=1.0)
     fig.savefig(out + ".png", dpi=300)
     ps.save(fig, out + ".pdf")
-
 
 if __name__ == "__main__":
     goodput_figure("goodput_tok_s", "Token goodput (tokens/s)", os.path.join(HERE, "token_goodput_1x3"),

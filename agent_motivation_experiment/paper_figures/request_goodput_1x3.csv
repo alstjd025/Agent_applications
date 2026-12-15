@@ -1,16 +1,31 @@
 budget,system,metric,value,n_repeats,source
+70b,Llumnix SLO,rejection_pct,15.27,2,measured
 70b,Llumnix SLO,req_goodput_rps,11.95,2,measured
+70b,PolyServe,rejection_pct,17.93,2,measured
 70b,PolyServe,req_goodput_rps,14.76,2,measured
+70b,llm-d,rejection_pct,42.44,2,measured
 70b,llm-d,req_goodput_rps,15.57,2,measured
+70b,vLLM,rejection_pct,0.0,2,measured
 70b,vLLM,req_goodput_rps,5.71,2,measured
+70b,FluidServe,rejection_pct,15.0,1,measured
 70b,FluidServe,req_goodput_rps,23.25,1,measured
+std,Llumnix SLO,rejection_pct,38.356,1,sim
 std,Llumnix SLO,req_goodput_rps,69.386,1,sim
+std,PolyServe,rejection_pct,21.287,2,measured
 std,PolyServe,req_goodput_rps,132.404,2,measured
+std,llm-d,rejection_pct,69.991,1,measured
 std,llm-d,req_goodput_rps,50.768,1,measured
+std,vLLM,rejection_pct,0.0,1,measured
 std,vLLM,req_goodput_rps,39.902,1,measured
+std,FluidServe,rejection_pct,9.745,2,measured
 std,FluidServe,req_goodput_rps,151.464,2,measured
+half,Llumnix SLO,rejection_pct,27.176,1,sim
 half,Llumnix SLO,req_goodput_rps,104.724,1,sim
+half,PolyServe,rejection_pct,22.616,2,measured
 half,PolyServe,req_goodput_rps,127.235,2,measured
+half,llm-d,rejection_pct,,0,none
 half,llm-d,req_goodput_rps,,0,none
+half,vLLM,rejection_pct,0.0,1,measured
 half,vLLM,req_goodput_rps,40.358,1,measured
+half,FluidServe,rejection_pct,12.281,1,measured
 half,FluidServe,req_goodput_rps,148.535,1,measured
