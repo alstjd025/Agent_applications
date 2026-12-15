@@ -419,6 +419,12 @@ case "${1:-}" in
                   DYN_WCFG=/work/workload_configs/mix_dyn60_onlydr_b1045_t75fair.json ;;
       shift)      DYN_TRACE=/work/traces/dynamic/canonical/dyn60_shift_m2Am1B_b1045.csv
                   DYN_WCFG=/work/workload_configs/mix_dyn60_shift_m2Am1B_b1045_t75fair.json ;;
+      # EXP-183 (2026-12-15): the 8 x Llama-3.1-8B fleet's 6.2x hour trace, standard and half
+      # budgets, with the same fair workload files and 36 load processes as run_exp176_hour.sh.
+      shift62)    DYN_TRACE=/work/traces/dynamic/canonical/dyn60_shift_m2Am1B_b1045_x620.csv
+                  DYN_WCFG=/work/workload_configs/mix_dyn60_shift_m2Am1B_b1045_x620_t75fair.json; procs=36 ;;
+      shift62h)   DYN_TRACE=/work/traces/dynamic/canonical/dyn60_shift_m2Am1B_b1045_x620.csv
+                  DYN_WCFG=/work/workload_configs/mix_dyn60_shift_m2Am1B_b1045_x620_c25d50s38ftc2500d5000s3500fair.json; procs=36 ;;
       *) say "ABORT: unknown variant '$variant'"; exit 1 ;;
     esac
     [ -s "${HOSTWORK}${DYN_TRACE#/work}" ] && [ -s "${HOSTWORK}${DYN_WCFG#/work}" ] || { say "ABORT: missing $DYN_TRACE or $DYN_WCFG"; exit 1; }
