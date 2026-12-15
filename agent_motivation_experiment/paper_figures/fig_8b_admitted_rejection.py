@@ -9,8 +9,8 @@ layout as 70b_admitted_rejection) and as the Figure 1-style scatter (x admitted,
 Sources (ladder95; standard: swe per-token 7 s / 75 ms; half: chat 2.5 s / 25 ms, deepresearch
 5 s / 50 ms, swe 3.5 s / 38 ms). A system without data is drawn as n/a.
   measured runs  scored by /home/nxclab/scratch/exp176/score.py -> /home/nxclab/scratch/exp176/scores/<run>/score.json
-  simulations    SIM-19 (deterministic, one run), scored by analysis_scripts/sim/score_sim.py with the
-                 budgets in the environment -> /home/nxclab/scratch/simreplay/sim19/score_*.json
+  simulations    SIM-19 (deterministic, one run), scored by the same dashboard worker at the budgets
+                 (/home/nxclab/scratch/fig70b/score_any.py) -> /home/nxclab/scratch/simreplay/sim19/dash_*/score.json
   Llumnix SLO is simulation at both budgets (author's decision 2026-12-15: the measured 8B run was invalid,
   the scheduler averaged 899 ms per decision). llm-d half budget is simulation (pending).
   FluidServe is v0.61 (no v0.62 run on 8B; v0.62 differs only in resetting an empty instance's threshold).
@@ -36,11 +36,11 @@ import paper_style as ps  # noqa: E402
 SC = "/home/nxclab/scratch/exp176/scores"
 SIM = "/home/nxclab/scratch/simreplay/sim19"
 M = lambda r: ("measured", f"{SC}/{r}/score.json")
-S = lambda f: ("sim", f"{SIM}/{f}")
+S = lambda f: ("sim", f"{SIM}/{f}/score.json")
 
 CONFIG = {
     "std": [
-        ("Llumnix SLO", "slo", [S("score_slot_std.json")]),
+        ("Llumnix SLO", "slo", [S("dash_slot_std")]),
         ("PolyServe", "polyserve", [M("261121_2246_exp174hr1_polyservept75_shift62"), M("261122_0242_exp174hr2_polyservept75_shift62")]),
         ("llm-d", "llmd", [M("261215_0023_exp183r1_llmdslot75_shift62")]),
         # EXP-183c r3; 58.7 % of arrivals ended as client connection exhausted (no admission control, the queue
@@ -49,7 +49,7 @@ CONFIG = {
         ("FluidServe", "fluidserve", [M("261123_1907_exp178hr1_fsxdual_shift62"), M("261123_2017_exp178hr2_fsxdual_shift62")]),
     ],
     "half": [
-        ("Llumnix SLO", "slo", [S("score_slot_half.json")]),
+        ("Llumnix SLO", "slo", [S("dash_slot_half")]),
         ("PolyServe", "polyserve", [M("261122_1804_exp176hr1_polyservept75_shift62h"), M("261122_2150_exp176hr2_polyservept75_shift62h")]),
         ("llm-d", "llmd", []),
         ("vLLM", "vllmrouter", []),
@@ -63,8 +63,10 @@ SCATTER_COLOR = {"Llumnix SLO": "#a1dab4", "PolyServe": "#41b6c4", "llm-d": "#b3
 def load(kind, path):
     if not os.path.exists(path):
         return None
-    txt = open(path).read().strip()
-    d = json.loads(txt.splitlines()[-1]) if kind == "sim" else json.loads(txt)
+    d = json.load(open(path))
+    # request goodput: requests that met their SLO (all-arrivals numerator) per second of the scored span
+    n_all = sum(v["n_all"] for v in d["per_class"].values())
+    d["req_goodput_rps"] = d["all_arrivals"] / 100.0 * n_all / d["window_s"]
     return d
 
 
@@ -75,7 +77,8 @@ def table(budget):
         sc = [(k, d) for k, d in sc if d]
         kinds = sorted({k for k, _ in sc})
         for metric, key in (("admitted_slo_pct", "admitted"), ("rejection_pct", "rejected_pct"),
-                            ("all_arrivals_pct", "all_arrivals"), ("goodput_tok_s", "goodput_tok_s")):
+                            ("all_arrivals_pct", "all_arrivals"), ("goodput_tok_s", "goodput_tok_s"),
+                            ("req_goodput_rps", "req_goodput_rps")):
             v = np.array([d[key] for _, d in sc]) if sc else np.array([])
             rows.append(dict(budget=budget, system=lab, colour_key=ck, metric=metric,
                              value=float(v.mean()) if len(v) else np.nan,

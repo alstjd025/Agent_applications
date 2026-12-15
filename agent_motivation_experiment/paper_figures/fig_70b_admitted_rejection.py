@@ -47,13 +47,18 @@ def load_score(run):
     """Revision runs: the rescored dashboard JSON. EXP-109 (paper era): computed from its per-request verdicts,
     unfinished requests counted as admitted and failed."""
     if "exp109" not in run:
-        return json.load(open(f"{SCORES}/{run}/score.json"))
+        d = json.load(open(f"{SCORES}/{run}/score.json"))
+        n_all = sum(v["n_all"] for v in d["per_class"].values())
+        d["req_goodput_rps"] = d["all_arrivals"] / 100.0 * n_all / d["window_s"]
+        return d
     v = pd.read_csv(f"{VERDICTS}/{run}.csv")
     n = len(v); rej = int(v.rejected.sum())
     met = int((v.ladder_ok & ~v.rejected & ~v.errored & ~v.cutoff).sum())
     # token goodput exactly as deadline_ladder_attainment.score_run: on-time tokens of every row / (rel max - rel min)
     good = float((v.n_tokens - v.n_late).sum()) / float(v.rel.max() - v.rel.min())
-    return {"admitted": 100.0 * met / (n - rej), "rejected_pct": 100.0 * rej / n, "goodput_tok_s": good}
+    span = float(v.rel.max() - v.rel.min())
+    return {"admitted": 100.0 * met / (n - rej), "rejected_pct": 100.0 * rej / n, "goodput_tok_s": good,
+            "req_goodput_rps": met / span}
 OUT = os.path.join(HERE, "70b_admitted_rejection")
 
 SYSTEMS = [  # label, colour key, runs
@@ -70,7 +75,7 @@ def main():
     for label, ck, runs in SYSTEMS:
         sc = [load_score(r) for r in runs]
         for metric, key in (("admitted_slo_pct", "admitted"), ("rejection_pct", "rejected_pct"),
-                            ("goodput_tok_s", "goodput_tok_s")):
+                            ("goodput_tok_s", "goodput_tok_s"), ("req_goodput_rps", "req_goodput_rps")):
             v = np.array([s[key] for s in sc]) if sc else np.array([])
             rows.append(dict(system=label, metric=metric,
                              value=round(float(v.mean()), 2) if len(v) else np.nan,

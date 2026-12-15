@@ -1,0 +1,14 @@
+env,system,source,rejection,tok,req,n,tok_norm,req_norm
+70B x 4,Llumnix SLO,measured,15.27,7772.37,11.95,2,0.664,0.514
+70B x 4,PolyServe,measured,17.93,8674.21,14.76,2,0.741,0.6348
+70B x 4,llm-d,measured,42.44,8949.56,15.57,2,0.7645,0.6697
+70B x 4,vLLM,measured,0.0,2707.5,5.71,2,0.2313,0.2456
+70B x 4,FluidServe,measured,15.0,11705.75,23.25,1,1.0,1.0
+"8B x 8, standard",Llumnix SLO,sim,38.356,60419.0455,69.3857,1,0.7179,0.4581
+"8B x 8, standard",PolyServe,measured,21.2869,74225.6125,132.4038,2,0.8819,0.8742
+"8B x 8, standard",llm-d,measured,69.9912,27988.68,50.7678,1,0.3326,0.3352
+"8B x 8, standard",vLLM,measured,0.0,20083.9826,39.9019,1,0.2386,0.2634
+"8B x 8, standard",FluidServe,measured,9.7454,84161.8773,151.4636,2,1.0,1.0
+"8B x 8, half budget",Llumnix SLO,sim,27.1764,64954.0045,104.7237,1,0.7933,0.705
+"8B x 8, half budget",PolyServe,measured,22.6156,69936.1715,127.2348,2,0.8541,0.8566
+"8B x 8, half budget",FluidServe,measured,12.2813,81883.0547,148.5349,1,1.0,1.0

@@ -1,21 +1,26 @@
 budget,system,colour_key,metric,value,value_min,value_max,n_repeats,source,files
-half,Llumnix SLO,slo,admitted_slo_pct,84.693,84.693,84.693,1,sim,/home/nxclab/scratch/simreplay/sim19/score_slot_half.json
-half,Llumnix SLO,slo,rejection_pct,27.176,27.176,27.176,1,sim,/home/nxclab/scratch/simreplay/sim19/score_slot_half.json
-half,Llumnix SLO,slo,all_arrivals_pct,61.647,61.647,61.647,1,sim,/home/nxclab/scratch/simreplay/sim19/score_slot_half.json
-half,Llumnix SLO,slo,goodput_tok_s,64954.004,64954.004,64954.004,1,sim,/home/nxclab/scratch/simreplay/sim19/score_slot_half.json
+half,Llumnix SLO,slo,admitted_slo_pct,84.693,84.693,84.693,1,sim,/home/nxclab/scratch/simreplay/sim19/dash_slot_half/score.json
+half,Llumnix SLO,slo,rejection_pct,27.176,27.176,27.176,1,sim,/home/nxclab/scratch/simreplay/sim19/dash_slot_half/score.json
+half,Llumnix SLO,slo,all_arrivals_pct,61.647,61.647,61.647,1,sim,/home/nxclab/scratch/simreplay/sim19/dash_slot_half/score.json
+half,Llumnix SLO,slo,goodput_tok_s,64954.004,64954.004,64954.004,1,sim,/home/nxclab/scratch/simreplay/sim19/dash_slot_half/score.json
+half,Llumnix SLO,slo,req_goodput_rps,104.724,104.724,104.724,1,sim,/home/nxclab/scratch/simreplay/sim19/dash_slot_half/score.json
 half,PolyServe,polyserve,admitted_slo_pct,96.843,96.652,97.034,2,measured,/home/nxclab/scratch/exp176/scores/261122_1804_exp176hr1_polyservept75_shift62h/score.json /home/nxclab/scratch/exp176/scores/261122_2150_exp176hr2_polyservept75_shift62h/score.json
 half,PolyServe,polyserve,rejection_pct,22.616,21.617,23.614,2,measured,/home/nxclab/scratch/exp176/scores/261122_1804_exp176hr1_polyservept75_shift62h/score.json /home/nxclab/scratch/exp176/scores/261122_2150_exp176hr2_polyservept75_shift62h/score.json
 half,PolyServe,polyserve,all_arrivals_pct,74.883,74.066,75.7,2,measured,/home/nxclab/scratch/exp176/scores/261122_1804_exp176hr1_polyservept75_shift62h/score.json /home/nxclab/scratch/exp176/scores/261122_2150_exp176hr2_polyservept75_shift62h/score.json
 half,PolyServe,polyserve,goodput_tok_s,69936.171,69451.365,70420.977,2,measured,/home/nxclab/scratch/exp176/scores/261122_1804_exp176hr1_polyservept75_shift62h/score.json /home/nxclab/scratch/exp176/scores/261122_2150_exp176hr2_polyservept75_shift62h/score.json
+half,PolyServe,polyserve,req_goodput_rps,127.235,125.82,128.65,2,measured,/home/nxclab/scratch/exp176/scores/261122_1804_exp176hr1_polyservept75_shift62h/score.json /home/nxclab/scratch/exp176/scores/261122_2150_exp176hr2_polyservept75_shift62h/score.json
 half,llm-d,llmd,admitted_slo_pct,,,,0,none,
 half,llm-d,llmd,rejection_pct,,,,0,none,
 half,llm-d,llmd,all_arrivals_pct,,,,0,none,
 half,llm-d,llmd,goodput_tok_s,,,,0,none,
+half,llm-d,llmd,req_goodput_rps,,,,0,none,
 half,vLLM,vllmrouter,admitted_slo_pct,,,,0,none,
 half,vLLM,vllmrouter,rejection_pct,,,,0,none,
 half,vLLM,vllmrouter,all_arrivals_pct,,,,0,none,
 half,vLLM,vllmrouter,goodput_tok_s,,,,0,none,
+half,vLLM,vllmrouter,req_goodput_rps,,,,0,none,
 half,FluidServe,fluidserve,admitted_slo_pct,99.801,99.801,99.801,1,measured,/home/nxclab/scratch/exp176/scores/261123_1510_exp177bhr1_fsxdual_shift62h/score.json
 half,FluidServe,fluidserve,rejection_pct,12.281,12.281,12.281,1,measured,/home/nxclab/scratch/exp176/scores/261123_1510_exp177bhr1_fsxdual_shift62h/score.json
 half,FluidServe,fluidserve,all_arrivals_pct,87.434,87.434,87.434,1,measured,/home/nxclab/scratch/exp176/scores/261123_1510_exp177bhr1_fsxdual_shift62h/score.json
 half,FluidServe,fluidserve,goodput_tok_s,81883.055,81883.055,81883.055,1,measured,/home/nxclab/scratch/exp176/scores/261123_1510_exp177bhr1_fsxdual_shift62h/score.json
+half,FluidServe,fluidserve,req_goodput_rps,148.535,148.535,148.535,1,measured,/home/nxclab/scratch/exp176/scores/261123_1510_exp177bhr1_fsxdual_shift62h/score.json
