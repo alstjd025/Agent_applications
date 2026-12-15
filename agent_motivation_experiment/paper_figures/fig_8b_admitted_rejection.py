@@ -12,7 +12,7 @@ Sources (ladder95; standard: swe per-token 7 s / 75 ms; half: chat 2.5 s / 25 ms
   simulations    SIM-19 (deterministic, one run), scored by the same dashboard worker at the budgets
                  (/home/nxclab/scratch/fig70b/score_any.py) -> /home/nxclab/scratch/simreplay/sim19/dash_*/score.json
   Llumnix SLO is simulation at both budgets (author's decision 2026-12-15: the measured 8B run was invalid,
-  the scheduler averaged 899 ms per decision). llm-d half budget is simulation (pending).
+  the scheduler averaged 899 ms per decision). llm-d half budget is measured (EXP-183d, one run).
   FluidServe is v0.61 (no v0.62 run on 8B; v0.62 differs only in resetting an empty instance's threshold).
   vLLM standard: EXP-183c r3 (one run), client-side connection failures counted as failed requests; half pending.
 
@@ -51,7 +51,7 @@ CONFIG = {
     "half": [
         ("Llumnix SLO", "slo", [S("dash_slot_half")]),
         ("PolyServe", "polyserve", [M("261122_1804_exp176hr1_polyservept75_shift62h"), M("261122_2150_exp176hr2_polyservept75_shift62h")]),
-        ("llm-d", "llmd", []),
+        ("llm-d", "llmd", [M("261215_0716_exp183r1_llmdslot75_shift62h")]),  # EXP-183d, measured once
         # EXP-183d r3; 59.6 % client connection exhausted (counted as failed), and 53,986 requests placed by
         # the gateway's round-robin fallback because the scheduler call failed (no restart)
         ("vLLM", "vllmrouter", [M("261215_0551_exp183r3_vllmcachet75_shift62h")]),

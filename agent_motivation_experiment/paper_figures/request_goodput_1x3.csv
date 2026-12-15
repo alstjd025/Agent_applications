@@ -23,8 +23,8 @@ half,Llumnix SLO,rejection_pct,27.176,1,sim
 half,Llumnix SLO,req_goodput_rps,104.724,1,sim
 half,PolyServe,rejection_pct,22.616,2,measured
 half,PolyServe,req_goodput_rps,127.235,2,measured
-half,llm-d,rejection_pct,,0,none
-half,llm-d,req_goodput_rps,,0,none
+half,llm-d,rejection_pct,36.207,1,measured
+half,llm-d,req_goodput_rps,107.55,1,measured
 half,vLLM,rejection_pct,0.0,1,measured
 half,vLLM,req_goodput_rps,40.358,1,measured
 half,FluidServe,rejection_pct,12.281,1,measured

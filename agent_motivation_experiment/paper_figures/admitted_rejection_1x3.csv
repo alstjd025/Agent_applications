@@ -23,8 +23,8 @@ half,Llumnix SLO,admitted_slo_pct,84.693,1,sim
 half,Llumnix SLO,rejection_pct,27.176,1,sim
 half,PolyServe,admitted_slo_pct,96.843,2,measured
 half,PolyServe,rejection_pct,22.616,2,measured
-half,llm-d,admitted_slo_pct,,0,none
-half,llm-d,rejection_pct,,0,none
+half,llm-d,admitted_slo_pct,99.364,1,measured
+half,llm-d,rejection_pct,36.207,1,measured
 half,vLLM,admitted_slo_pct,24.885,1,measured
 half,vLLM,rejection_pct,0.0,1,measured
 half,FluidServe,admitted_slo_pct,99.801,1,measured
