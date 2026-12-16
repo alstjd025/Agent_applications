@@ -166,6 +166,61 @@ def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS):
     fig.savefig(out + ".png", dpi=300)
     ps.save(fig, out + ".pdf")
 
+
+# failure points to emphasise on the slide version (author's story, 2026-12-16): over-admission (admitted
+# attainment low) and over-rejection (rejection high)
+HIGHLIGHT = {("70b", "vLLM", "admitted_slo_pct"), ("std", "vLLM", "admitted_slo_pct"), ("half", "vLLM", "admitted_slo_pct"),
+             ("70b", "Llumnix SLO", "admitted_slo_pct"), ("70b", "PolyServe", "admitted_slo_pct"),
+             ("std", "llm-d", "rejection_pct")}
+
+
+def admitted_figure(out, systems=SYSTEMS, highlight=False):
+    """Admitted SLO attainment (solid, black outline) and rejection rate (pale tint, darker hatch) per system,
+    one shared 0-100 % axis, the same style and panel sizing as goodput_figure."""
+    df = data()
+    df[df.system.isin(systems)].round(3).to_csv(out + ".csv", index=False)
+    plt.rcParams.update(ps.STYLE)
+    plt.rcParams["hatch.linewidth"] = 0.5
+    n = len(systems)
+    fig, axes = plt.subplots(1, 3, figsize=(0.45 + 3 * (0.40 * n + 0.30), 1.9), sharey=True)
+    w = 0.38 * 0.30 / 0.40
+    for k, (ax, (title, b)) in enumerate(zip(axes, PANELS)):
+        sub = df[df.budget == b]
+        labels = []
+        for i, lab in enumerate(systems):
+            q = sub[sub.system == lab]
+            a = q[q.metric == "admitted_slo_pct"]
+            labels.append(lab.replace("Llumnix SLO", "Llumnix\nSLO"))
+            if a.empty or a.n_repeats.iloc[0] == 0:
+                ax.text(i, 3, "n/a", ha="center", va="bottom", fontsize=6, color="#666")
+                continue
+            av = a.value.iloc[0]; rv = q[q.metric == "rejection_pct"].value.iloc[0]
+            c = COLOR[lab]
+            ax.bar(i - w / 2, av, w, color=c, edgecolor="black", linewidth=0.6, zorder=2)
+            ax.bar(i + w / 2, rv, w, color=_mix(c, 0.55), edgecolor=_mix(c, -0.45), hatch="////", linewidth=0.6, zorder=2)
+            for x, v, m, col in ((i - w / 2, av, "admitted_slo_pct", "black"), (i + w / 2, rv, "rejection_pct", "#333")):
+                hl = highlight and (b, lab, m) in HIGHLIGHT
+                ax.text(x, v + (9.5 if hl else 2), f"{v:.0f}" if m == "admitted_slo_pct" else f"{v:.0f}%", ha="center", va="bottom",
+                        fontsize=5.5 if hl else 5, color="#c0392b" if hl else col,
+                        fontweight="bold" if hl else "normal", zorder=4)
+                if hl:
+                    ax.add_patch(plt.Rectangle((x - w / 2 - 0.05, -1), w + 0.10, v + 8, fill=False,
+                                               edgecolor="#c0392b", linewidth=1.1, zorder=3, clip_on=False))
+        ax.set_xticks(range(n)); ax.set_xticklabels(labels, fontsize=5.3)
+        ax.set_xlim(-0.6, n - 0.4); ax.set_ylim(0, 115); ax.set_yticks([0, 25, 50, 75, 100])
+        ax.set_title(SHORT_TITLE[b], fontsize=7, pad=3)
+        ax.grid(True, axis="y", **ps.GRID); ax.set_axisbelow(True)
+    axes[0].set_ylabel("Percent (%)")
+    keys = [Patch(facecolor=COLOR[s], edgecolor="black", linewidth=0.6, label=s) for s in systems]
+    keys += [Patch(facecolor="#999999", edgecolor="black", linewidth=0.6, label="Admitted SLO attainment"),
+             Patch(facecolor=_mix("#999999", 0.55), edgecolor=_mix("#999999", -0.45), hatch="////", linewidth=0.6,
+                   label="Rejection rate")]
+    fig.legend(handles=keys, loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=len(keys), fontsize=ps.KEY_FS - 0.5,
+               frameon=False, handler_map=ps.square_handler(keys), **ps.KEY_SQUARE, columnspacing=0.8)
+    fig.tight_layout(rect=(0, 0, 1, 0.88), pad=0.2, w_pad=0.8)
+    fig.savefig(out + ".png", dpi=300)
+    ps.save(fig, out + ".pdf")
+
 if __name__ == "__main__":
     goodput_figure("goodput_tok_s", "Token goodput (tokens/s)", os.path.join(HERE, "token_goodput_1x3"),
                    lambda v: f"{v/1000:.1f}k")
@@ -173,3 +228,7 @@ if __name__ == "__main__":
                    lambda v: f"{v:.1f}")
     goodput_figure("req_goodput_rps", "Request goodput (req/s)", os.path.join(HERE, "request_goodput_1x3_baselines"),
                    lambda v: f"{v:.1f}", systems=[s for s in SYSTEMS if s != "FluidServe"])
+    BASE = [s for s in SYSTEMS if s != "FluidServe"]
+    admitted_figure(os.path.join(HERE, "admitted_rejection_1x3_v2"))
+    admitted_figure(os.path.join(HERE, "admitted_rejection_1x3_baselines"), systems=BASE)
+    admitted_figure(os.path.join(HERE, "admitted_rejection_1x3_baselines_hl"), systems=BASE, highlight=True)
