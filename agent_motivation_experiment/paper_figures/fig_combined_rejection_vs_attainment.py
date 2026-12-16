@@ -123,6 +123,52 @@ def draw(df, xcol, out, xlabel, logx=False, connect=False, iso=False, envs=None,
         ps.save(fig, out + ".pdf")
 
 
+# colour = system, shape = environment, every marker filled (author 2026-12-16); system colours as in the 1x3 figures
+SYS_COLOR = {"vLLM": "#ffffcc", "Llumnix SLO": "#a1dab4", "PolyServe": "#41b6c4", "llm-d": "#b3a2c9",
+             "FluidServe": "#fc9272"}
+ENV_MARKER = {ENV[0][0]: "o", ENV[1][0]: "s", ENV[2][0]: "^"}
+ENV_LABEL = {ENV[0][0]: "Llama-3.1-70B x 4", ENV[1][0]: "Llama-3.1-8B x 8", ENV[2][0]: "Llama-3.1-8B x 8, half budget"}
+
+
+def draw_v2(df, out, envs, systems, connect=False, width=2.75):
+    df = df[df.env.isin(envs) & df.system.isin(systems)]
+    st = dict(ps.STYLE); st.update(ps.SANS)
+    for k in ("font.size", "axes.labelsize", "xtick.labelsize", "ytick.labelsize"):
+        st[k] = ps.STYLE[k] - 1.5
+    with plt.rc_context(st):
+        fig, ax = plt.subplots(figsize=(width, 2.3))
+        fig.subplots_adjust(left=0.17, right=0.97, top=0.97, bottom=0.34)
+        if connect:
+            for lab in systems:
+                q = df[df.system == lab]
+                if len(q) < 2:
+                    continue
+                xs, ys = list(q.admitted), list(q.rejection)
+                if len(q) > 2:
+                    xs.append(xs[0]); ys.append(ys[0])
+                ax.plot(xs, ys, color="#999", lw=0.7, zorder=1)
+        for _, p in df.iterrows():
+            mk = ENV_MARKER[p.env]
+            ax.scatter([p.admitted], [p.rejection], marker=mk, s=40 if mk != "^" else 46, zorder=3,
+                       facecolor=SYS_COLOR[p.system], edgecolor="black", linewidths=0.6)
+        ax.set_xlim(0, 105); ax.set_ylim(-3, 78); ax.set_xticks([0, 25, 50, 75, 100])
+        ax.set_xlabel("SLO attainment of admitted requests (%)", labelpad=1.5)
+        ax.set_ylabel("Rejection rate (%)", labelpad=2)
+        for side in ("left", "bottom", "top", "right"):
+            ax.spines[side].set_visible(True)
+        ax.grid(**ps.GRID); ax.set_axisbelow(True)
+        sys_keys = [Line2D([], [], marker="s", ls="", markerfacecolor=SYS_COLOR[s], markeredgecolor="black",
+                           markeredgewidth=0.5, markersize=5, label=s) for s in systems]
+        env_keys = [Line2D([], [], marker=ENV_MARKER[e], ls="", markerfacecolor="#cccccc", markeredgecolor="black",
+                           markeredgewidth=0.5, markersize=4.5, label=ENV_LABEL[e]) for e in envs]
+        fig.legend(handles=env_keys, loc="lower center", bbox_to_anchor=(0.5, 0.075), ncol=len(env_keys), fontsize=5.3,
+                   frameon=False, handletextpad=0.15, columnspacing=0.6)
+        fig.legend(handles=sys_keys, loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=len(sys_keys), fontsize=5.3,
+                   frameon=False, handletextpad=0.15, columnspacing=0.5)
+        fig.savefig(out + ".png", dpi=300)
+        ps.save(fig, out + ".pdf")
+
+
 def main():
     df = points()
     df.round(3).to_csv(OUT + ".csv", index=False)
@@ -131,6 +177,12 @@ def main():
     draw(df, "admitted", OUT + "_connected", "SLO attainment of admitted requests (%)", connect=True)
     draw(df, "admitted", OUT + "_connected_iso", "SLO attainment of admitted requests (%)", connect=True, iso=True)
     draw(df, "goodput", os.path.join(HERE, "combined_rejection_vs_goodput"), "Token goodput (tokens/s, log scale)", logx=True)
+    E3 = [e for e, _ in ENV]; E2 = [ENV[0][0], ENV[1][0]]
+    ALL = list(SYS_COLOR); BASE = [x for x in ALL if x != "FluidServe"]
+    for tag, envs in (("v3", E3), ("v3_nohalf", E2)):
+        for stag, systems in (("", ALL), ("_baselines", BASE)):
+            draw_v2(df, f"{OUT}_{tag}{stag}", envs, systems)
+            draw_v2(df, f"{OUT}_{tag}{stag}_connected", envs, systems, connect=True)
     # without the 8B half-budget points, narrower box (author 2026-12-16)
     E2 = [ENV[0][0], ENV[1][0]]
     for suf, kw in (("", {}), ("_connected", dict(connect=True)), ("_connected_iso", dict(connect=True, iso=True))):
