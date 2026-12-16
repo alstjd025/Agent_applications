@@ -79,8 +79,8 @@ ROWS = {
     "OpenThoughts3 math": ("OpenThoughts3", "math", "^", (-5, 3)),
     "OpenThoughts3 code": ("OpenThoughts3", "code", "^", (5, 3)),
     "OpenThoughts3 science": ("OpenThoughts3", "science", "^", (5, 0)),
-    "Open-SWE-Traces OpenHands medium": ("Open-SWE-Traces (OpenHands)", "medium", "s", (4, -8)),
-    "Open-SWE-Traces OpenHands xhigh": ("Open-SWE-Traces (OpenHands)", "xhigh", "s", (-5, 4)),
+    "Open-SWE-Traces OpenHands medium": ("Open-SWE-Traces (OpenHands)", "", "s", (4, -8)),
+    "Open-SWE-Traces OpenHands xhigh": ("Open-SWE-Traces (OpenHands)", "", "s", (-5, 4)),
     "DocBlocks translation": ("DocBlocks (translation)", "", "^", (0, 0)),
     "Chutes Qwen3-VL-235B-Thinking": ("Chutes (Qwen3-VL-235B-Thinking)", "", "o", (0, 0)),
 }
@@ -129,7 +129,7 @@ def main():
     for axis, c in ((ax.xaxis, CROSS_IN), (ax.yaxis, CROSS_OUT)):
         lo, hi = edges[axis]  # labels at the frame edges are hidden (they collide with the frame)
         axis.set_major_formatter(FuncFormatter(lambda v, pos, c=c, lo=lo, hi=hi: "" if (abs(v - c) < 1e-6 * c or
-                                               abs(v - lo) < 1e-6 * lo or abs(v - hi) < 1e-6 * hi) else base(v, pos)))
+                                               abs(v - hi) < 1e-6 * hi) else base(v, pos)))
     ax.text(CROSS_IN / 1.12, CROSS_OUT / 1.12, base(CROSS_IN, None), ha="right", va="top", fontsize=6)
     ax.grid(True, which="major", **ps.GRID); ax.set_axisbelow(True)
     xl, yl = ax.get_xlim(), ax.get_ylim()
