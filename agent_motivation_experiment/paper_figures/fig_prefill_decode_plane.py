@@ -135,9 +135,15 @@ def main():
     base = LogFormatterSciNotation()
     edges = {ax.xaxis: ax.get_xlim(), ax.yaxis: ax.get_ylim()}
     for axis, c in ((ax.xaxis, CROSS_IN), (ax.yaxis, CROSS_OUT)):
-        lo, hi = edges[axis]  # labels at the frame edges are hidden (they collide with the frame)
+        lo, hi = edges[axis]  # labels at the frame edges are drawn below, pulled inside the frame
         axis.set_major_formatter(FuncFormatter(lambda v, pos, c=c, lo=lo, hi=hi: "" if (abs(v - c) < 1e-6 * c or
-                                               abs(v - hi) < 1e-6 * hi) else base(v, pos)))
+                                               abs(v - lo) < 1e-6 * lo or abs(v - hi) < 1e-6 * hi) else base(v, pos)))
+    # 10^1 and 10^5 at both ends of both axes, aligned inward so they do not sit on the frame (author 2026-12-16)
+    (x0, x1), (y0, y1) = edges[ax.xaxis], edges[ax.yaxis]
+    for xy, off, ha, va in (((x0, CROSS_OUT), (2, -3.5), "left", "top"), ((x1, CROSS_OUT), (-2, -3.5), "right", "top"),
+                            ((CROSS_IN, y0), (-3.5, 2), "right", "bottom"), ((CROSS_IN, y1), (-3.5, -2), "right", "top")):
+        v = xy[0] if xy[1] == CROSS_OUT else xy[1]
+        ax.annotate(base(v, None), xy, xytext=off, textcoords="offset points", ha=ha, va=va, fontsize=6)
     ax.text(CROSS_IN / 1.12, CROSS_OUT / 1.12, base(CROSS_IN, None), ha="right", va="top", fontsize=6)
     ax.grid(True, which="major", **ps.GRID); ax.set_axisbelow(True)
     xl, yl = ax.get_xlim(), ax.get_ylim()
