@@ -1,0 +1,25 @@
+budget,system,metric,value,n_repeats,source
+70b,Llumnix SLO,goodput_tok_s,7772.37,2,measured
+70b,Llumnix SLO,req_goodput_rps,11.95,2,measured
+70b,PolyServe,goodput_tok_s,8674.21,2,measured
+70b,PolyServe,req_goodput_rps,14.76,2,measured
+70b,llm-d,goodput_tok_s,8949.56,2,measured
+70b,llm-d,req_goodput_rps,15.57,2,measured
+70b,vLLM,goodput_tok_s,2707.5,2,measured
+70b,vLLM,req_goodput_rps,5.71,2,measured
+std,Llumnix SLO,goodput_tok_s,60419.045,1,sim
+std,Llumnix SLO,req_goodput_rps,69.386,1,sim
+std,PolyServe,goodput_tok_s,74225.613,2,measured
+std,PolyServe,req_goodput_rps,132.404,2,measured
+std,llm-d,goodput_tok_s,27988.68,1,measured
+std,llm-d,req_goodput_rps,50.768,1,measured
+std,vLLM,goodput_tok_s,20083.983,1,measured
+std,vLLM,req_goodput_rps,39.902,1,measured
+half,Llumnix SLO,goodput_tok_s,64954.004,1,sim
+half,Llumnix SLO,req_goodput_rps,104.724,1,sim
+half,PolyServe,goodput_tok_s,69936.171,2,measured
+half,PolyServe,req_goodput_rps,127.235,2,measured
+half,llm-d,goodput_tok_s,66918.987,1,measured
+half,llm-d,req_goodput_rps,107.55,1,measured
+half,vLLM,goodput_tok_s,20267.064,1,measured
+half,vLLM,req_goodput_rps,40.358,1,measured

@@ -230,6 +230,58 @@ def admitted_figure(out, systems=SYSTEMS, highlight=False, panels=None):
     fig.savefig(out + ".png", dpi=300)
     ps.save(fig, out + ".pdf")
 
+
+def dual_goodput_figure(out, systems=SYSTEMS, panels=None):
+    """Per system two adjacent bars: request goodput (pale tint, black outline, left axis) and token goodput
+    (full system colour with a dot pattern, right axis); dots, not the rejection bars' diagonal hatch, so the
+    two figures cannot be confused (author 2026-12-16). Each panel has its own ranges."""
+    df = goodput_data()
+    df[df.metric.isin(["req_goodput_rps", "goodput_tok_s"]) & df.system.isin(systems)].round(3).to_csv(out + ".csv", index=False)
+    plt.rcParams.update(ps.STYLE)
+    plt.rcParams["hatch.linewidth"] = 0.6
+    n = len(systems)
+    panels = panels or PANELS
+    npan = len(panels)
+    fig, axes = plt.subplots(1, npan, figsize=(0.55 + npan * (0.40 * n + 0.50), 1.9))
+    w = 0.38 * 0.30 / 0.40
+    for k, (ax, (title, b)) in enumerate(zip(axes, panels)):
+        sub = df[df.budget == b]
+        rq = sub[(sub.metric == "req_goodput_rps") & sub.system.isin(systems)]
+        tk = sub[(sub.metric == "goodput_tok_s") & sub.system.isin(systems)]
+        rtop, ttop = rq.value.max(), tk.value.max()
+        ax2 = ax.twinx()
+        labels = []
+        for i, lab in enumerate(systems):
+            labels.append(lab.replace("Llumnix SLO", "Llumnix\nSLO"))
+            a = rq[rq.system == lab]
+            if a.empty or a.n_repeats.iloc[0] == 0:
+                ax.text(i, 0.03 * rtop, "n/a", ha="center", va="bottom", fontsize=6, color="#666")
+                continue
+            rv = a.value.iloc[0]; tv = tk[tk.system == lab].value.iloc[0]
+            c = COLOR[lab]
+            ax.bar(i - w / 2, rv, w, color=_mix(c, 0.55), edgecolor="black", linewidth=0.6, zorder=2)
+            ax.text(i - w / 2, rv + 0.02 * rtop, f"{rv:.1f}", ha="center", va="bottom", fontsize=5, zorder=3)
+            ax2.bar(i + w / 2, tv, w, color=c, edgecolor=_mix(c, -0.5), hatch="....", linewidth=0.6, zorder=2)
+            lift = 0.08 if abs(rv / rtop - tv / ttop) < 0.12 else 0.02  # avoid overlapping the left bar's number
+            ax2.text(i + w / 2, tv + lift * ttop, f"{tv/1000:.1f}k", ha="center", va="bottom", fontsize=5, color="#333", zorder=3)
+        ax.set_xticks(range(n)); ax.set_xticklabels(labels, fontsize=5.3)
+        ax.set_xlim(-0.6, n - 0.4); ax.set_ylim(0, rtop * 1.25); ax2.set_ylim(0, ttop * 1.25)
+        ax2.yaxis.set_major_formatter(ps.kfmt()); ax2.tick_params(axis="y", labelsize=6.5)
+        ax.set_title(SHORT_TITLE[b], fontsize=7, pad=3)
+        ax.grid(True, axis="y", **ps.GRID); ax.set_axisbelow(True)
+        if k == npan - 1:
+            ax2.set_ylabel("Token goodput (tokens/s)", fontsize=7)
+    axes[0].set_ylabel("Request goodput (req/s)")
+    keys = [Patch(facecolor=COLOR[s], edgecolor="black", linewidth=0.6, label=s) for s in systems]
+    keys += [Patch(facecolor=_mix("#999999", 0.55), edgecolor="black", linewidth=0.6, label="Request goodput (left axis)"),
+             Patch(facecolor="#999999", edgecolor=_mix("#999999", -0.5), hatch="....", linewidth=0.6,
+                   label="Token goodput (right axis)")]
+    fig.legend(handles=keys, loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=len(keys), fontsize=ps.KEY_FS - 0.5,
+               frameon=False, handler_map=ps.square_handler(keys), **ps.KEY_SQUARE, columnspacing=0.8)
+    fig.tight_layout(rect=(0, 0, 1, 0.88), pad=0.2, w_pad=1.0)
+    fig.savefig(out + ".png", dpi=300)
+    ps.save(fig, out + ".pdf")
+
 if __name__ == "__main__":
     goodput_figure("goodput_tok_s", "Token goodput (tokens/s)", os.path.join(HERE, "token_goodput_1x3"),
                    lambda v: f"{v/1000:.1f}k")
@@ -248,4 +300,5 @@ if __name__ == "__main__":
                    lambda v: f"{v:.1f}", systems=BASE, panels=P2)
     goodput_figure("req_goodput_rps", "Request goodput (req/s)", os.path.join(HERE, "request_goodput_1x2_baselines_goodput_only"),
                    lambda v: f"{v:.1f}", systems=BASE, rejection=False, panels=P2)
+    dual_goodput_figure(os.path.join(HERE, "request_token_goodput_1x2_baselines"), systems=BASE, panels=P2)
     # highlighted version dropped (author 2026-12-16): admitted_figure(..., "admitted_rejection_1x3_baselines_hl", highlight=True)
