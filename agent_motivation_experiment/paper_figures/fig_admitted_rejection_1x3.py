@@ -112,7 +112,7 @@ def _mix(c, f):
     return (r + (t[0] - r) * f, g + (t[1] - g) * f, b + (t[2] - b) * f)
 
 
-def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS, rejection=True, panels=None):
+def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS, rejection=True, panels=None, bar_scale=1.0):
     """Per system two adjacent bars: goodput (solid system colour, black outline, left axis, own range per
     panel because the fleets differ ~7x) and rejection rate (right axis, 0-100 %), drawn as a pale tint of
     the system colour with a fine diagonal hatch and outline in a darker shade of the same colour, so the
@@ -125,7 +125,7 @@ def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS, rejection=True, pa
     panels = panels or PANELS
     npan = len(panels)
     fig, axes = plt.subplots(1, npan, figsize=(0.45 + npan * (0.40 * n + 0.40), 1.9))
-    w = 0.38 * 0.30 / 0.40  # wider panels, same physical bar width (author)
+    w = 0.38 * 0.30 / 0.40 * bar_scale  # wider panels, same physical bar width (author); bar_scale widens bars
     for k, (ax, (title, b)) in enumerate(zip(axes, panels)):
         sub = df[df.budget == b]
         g = sub[(sub.metric == metric) & sub.system.isin(systems)]
@@ -297,8 +297,8 @@ if __name__ == "__main__":
     P2 = [p for p in PANELS if p[1] != "half"]  # 70B and 8B standard only (author 2026-12-16)
     admitted_figure(os.path.join(HERE, "admitted_rejection_1x2_baselines"), systems=BASE, panels=P2)
     goodput_figure("req_goodput_rps", "Request goodput (req/s)", os.path.join(HERE, "request_goodput_1x2_baselines"),
-                   lambda v: f"{v:.1f}", systems=BASE, panels=P2)
+                   lambda v: f"{v:.1f}", systems=BASE, panels=P2, bar_scale=1.3)  # bars 1.3x wider (author)
     goodput_figure("req_goodput_rps", "Request goodput (req/s)", os.path.join(HERE, "request_goodput_1x2_baselines_goodput_only"),
-                   lambda v: f"{v:.1f}", systems=BASE, rejection=False, panels=P2)
+                   lambda v: f"{v:.1f}", systems=BASE, rejection=False, panels=P2, bar_scale=1.3)
     dual_goodput_figure(os.path.join(HERE, "request_token_goodput_1x2_baselines"), systems=BASE, panels=P2)
     # highlighted version dropped (author 2026-12-16): admitted_figure(..., "admitted_rejection_1x3_baselines_hl", highlight=True)
