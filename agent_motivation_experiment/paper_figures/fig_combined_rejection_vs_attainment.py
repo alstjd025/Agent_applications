@@ -57,13 +57,15 @@ def points():
     return pd.DataFrame(rows)
 
 
-def draw(df, xcol, out, xlabel, logx=False, connect=False, iso=False):
+def draw(df, xcol, out, xlabel, logx=False, connect=False, iso=False, envs=None, width=None):
+    envs = envs or [e for e, _ in ENV]
+    df = df[df.env.isin(envs)]
     col = dict(ENV)
     st = dict(ps.STYLE); st.update(ps.SANS)
     for k in ("font.size", "axes.labelsize", "xtick.labelsize", "ytick.labelsize"):
         st[k] = ps.STYLE[k] - 1.5
     with plt.rc_context(st):
-        fig, ax = plt.subplots(figsize=(ps.COL_W, 2.3))
+        fig, ax = plt.subplots(figsize=(width or ps.COL_W, 2.3))
         fig.subplots_adjust(left=0.14, right=0.97, top=0.97, bottom=0.32)
         if connect:  # same system across environments: a closed polygon (triangle with three points)
             for lab in MARKER:
@@ -104,13 +106,19 @@ def draw(df, xcol, out, xlabel, logx=False, connect=False, iso=False):
         ax.grid(**ps.GRID); ax.set_axisbelow(True)
         sys_keys = [Line2D([], [], marker=MARKER[s], ls="", color="#555", markeredgecolor="black",
                            markersize=6.5 if MARKER[s] == "*" else 4.5, label=s) for s in MARKER]
-        env_keys = [Line2D([], [], marker="s", ls="", color=c, markersize=4.5, label=e) for e, c in ENV]
+        env_keys = [Line2D([], [], marker="s", ls="", color=c, markersize=4.5, label=e) for e, c in ENV if e in envs]
         env_keys.append(Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="#555",
                                markersize=4.5, label="hollow = simulation"))
-        fig.legend(handles=sys_keys, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=3, fontsize=6,
-                   frameon=False, handletextpad=0.2, columnspacing=0.8)
-        fig.legend(handles=env_keys, loc="lower right", bbox_to_anchor=(0.99, 0.0), ncol=1, fontsize=6,
-                   frameon=False, handletextpad=0.2, labelspacing=0.25)
+        if width and width < 3.0:  # narrow box: both keys centred, one row each
+            fig.legend(handles=env_keys, loc="lower center", bbox_to_anchor=(0.5, 0.075), ncol=len(env_keys), fontsize=5.5,
+                       frameon=False, handletextpad=0.2, columnspacing=0.8)
+            fig.legend(handles=sys_keys, loc="lower center", bbox_to_anchor=(0.5, 0.0), ncol=len(sys_keys), fontsize=5.5,
+                       frameon=False, handletextpad=0.15, columnspacing=0.55)
+        else:
+            fig.legend(handles=sys_keys, loc="lower left", bbox_to_anchor=(0.02, 0.0), ncol=3, fontsize=6,
+                       frameon=False, handletextpad=0.2, columnspacing=0.8)
+            fig.legend(handles=env_keys, loc="lower right", bbox_to_anchor=(0.99, 0.0), ncol=1, fontsize=6,
+                       frameon=False, handletextpad=0.2, labelspacing=0.25)
         fig.savefig(out + ".png", dpi=300)
         ps.save(fig, out + ".pdf")
 
@@ -123,6 +131,10 @@ def main():
     draw(df, "admitted", OUT + "_connected", "SLO attainment of admitted requests (%)", connect=True)
     draw(df, "admitted", OUT + "_connected_iso", "SLO attainment of admitted requests (%)", connect=True, iso=True)
     draw(df, "goodput", os.path.join(HERE, "combined_rejection_vs_goodput"), "Token goodput (tokens/s, log scale)", logx=True)
+    # without the 8B half-budget points, narrower box (author 2026-12-16)
+    E2 = [ENV[0][0], ENV[1][0]]
+    for suf, kw in (("", {}), ("_connected", dict(connect=True)), ("_connected_iso", dict(connect=True, iso=True))):
+        draw(df, "admitted", OUT + "_nohalf" + suf, "SLO attainment of admitted requests (%)", envs=E2, width=2.75, **kw)
 
 
 if __name__ == "__main__":
