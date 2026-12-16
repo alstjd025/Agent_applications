@@ -231,4 +231,4 @@ if __name__ == "__main__":
     BASE = [s for s in SYSTEMS if s != "FluidServe"]
     admitted_figure(os.path.join(HERE, "admitted_rejection_1x3_v2"))
     admitted_figure(os.path.join(HERE, "admitted_rejection_1x3_baselines"), systems=BASE)
-    admitted_figure(os.path.join(HERE, "admitted_rejection_1x3_baselines_hl"), systems=BASE, highlight=True)
+    # highlighted version dropped (author 2026-12-16): admitted_figure(..., "admitted_rejection_1x3_baselines_hl", highlight=True)
