@@ -112,13 +112,13 @@ def _mix(c, f):
     return (r + (t[0] - r) * f, g + (t[1] - g) * f, b + (t[2] - b) * f)
 
 
-def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS):
+def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS, rejection=True):
     """Per system two adjacent bars: goodput (solid system colour, black outline, left axis, own range per
     panel because the fleets differ ~7x) and rejection rate (right axis, 0-100 %), drawn as a pale tint of
     the system colour with a fine diagonal hatch and outline in a darker shade of the same colour, so the
     pair reads as one system and the rejection bar recedes behind the goodput bar (author 2026-12-16)."""
     df = goodput_data()
-    df[df.metric.isin([metric, "rejection_pct"]) & df.system.isin(systems)].round(3).to_csv(out + ".csv", index=False)
+    df[df.metric.isin([metric] + (["rejection_pct"] if rejection else [])) & df.system.isin(systems)].round(3).to_csv(out + ".csv", index=False)
     plt.rcParams.update(ps.STYLE)
     plt.rcParams["hatch.linewidth"] = 0.5
     n = len(systems)
@@ -128,7 +128,7 @@ def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS):
         sub = df[df.budget == b]
         g = sub[(sub.metric == metric) & sub.system.isin(systems)]
         top = g.value.max()
-        ax2 = ax.twinx()
+        ax2 = ax.twinx() if rejection else None
         labels = []
         for i, lab in enumerate(systems):
             q = g[g.system == lab]
@@ -140,26 +140,30 @@ def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS):
                 continue
             v = q.value.iloc[0]; rv = r.value.iloc[0]
             c = COLOR[lab]; dark = _mix(c, -0.45)
-            ax.bar(i - w / 2, v, w, color=c, edgecolor="black", linewidth=0.6, zorder=2)
-            ax.text(i - w / 2, v + 0.02 * top, fmt(v), ha="center", va="bottom", fontsize=5, zorder=3)
-            ax2.bar(i + w / 2, rv, w, color=_mix(c, 0.55), edgecolor=dark, hatch="////", linewidth=0.6, zorder=2)
-            ax2.text(i + w / 2, rv + 2, f"{rv:.0f}%", ha="center", va="bottom", fontsize=5, color="#333", zorder=3)
+            xg = i - w / 2 if rejection else i
+            ax.bar(xg, v, w, color=c, edgecolor="black", linewidth=0.6, zorder=2)
+            ax.text(xg, v + 0.02 * top, fmt(v), ha="center", va="bottom", fontsize=5, zorder=3)
+            if rejection:
+                ax2.bar(i + w / 2, rv, w, color=_mix(c, 0.55), edgecolor=dark, hatch="////", linewidth=0.6, zorder=2)
+                ax2.text(i + w / 2, rv + 2, f"{rv:.0f}%", ha="center", va="bottom", fontsize=5, color="#333", zorder=3)
             labels.append(lab_txt)  # no "(sim)" mark (author; stated on the slide)
         ax.set_xticks(range(n)); ax.set_xticklabels(labels, fontsize=5.3)
         ax.set_xlim(-0.6, n - 0.4); ax.set_ylim(0, top * 1.18)
-        ax2.set_ylim(0, 118); ax2.set_yticks([0, 25, 50, 75, 100])
-        ax2.tick_params(axis="y", labelsize=6.5)
+        if rejection:
+            ax2.set_ylim(0, 118); ax2.set_yticks([0, 25, 50, 75, 100])
+            ax2.tick_params(axis="y", labelsize=6.5)
         if metric == "goodput_tok_s":
             ax.yaxis.set_major_formatter(ps.kfmt())
         ax.set_title(SHORT_TITLE[b], fontsize=7, pad=3)
         ax.grid(True, axis="y", **ps.GRID); ax.set_axisbelow(True)
-        if k == 2:
+        if k == 2 and rejection:
             ax2.set_ylabel("Rejection rate (%)", fontsize=7)
     axes[0].set_ylabel(ylabel)
     keys = [Patch(facecolor=COLOR[s], edgecolor="black", linewidth=0.6, label=s) for s in systems]
-    keys += [Patch(facecolor="#999999", edgecolor="black", linewidth=0.6, label=ylabel.split(" (")[0] + " (left axis)"),
-             Patch(facecolor=_mix("#999999", 0.55), edgecolor=_mix("#999999", -0.45), hatch="////", linewidth=0.6,
-                   label="Rejection rate (right axis)")]
+    if rejection:
+        keys += [Patch(facecolor="#999999", edgecolor="black", linewidth=0.6, label=ylabel.split(" (")[0] + " (left axis)"),
+                 Patch(facecolor=_mix("#999999", 0.55), edgecolor=_mix("#999999", -0.45), hatch="////", linewidth=0.6,
+                       label="Rejection rate (right axis)")]
     fig.legend(handles=keys, loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=len(keys), fontsize=ps.KEY_FS - 0.5,
                frameon=False, handler_map=ps.square_handler(keys), **ps.KEY_SQUARE, columnspacing=0.8)
     fig.tight_layout(rect=(0, 0, 1, 0.88), pad=0.2, w_pad=1.0)
@@ -229,6 +233,8 @@ if __name__ == "__main__":
     goodput_figure("req_goodput_rps", "Request goodput (req/s)", os.path.join(HERE, "request_goodput_1x3_baselines"),
                    lambda v: f"{v:.1f}", systems=[s for s in SYSTEMS if s != "FluidServe"])
     BASE = [s for s in SYSTEMS if s != "FluidServe"]
+    goodput_figure("req_goodput_rps", "Request goodput (req/s)", os.path.join(HERE, "request_goodput_1x3_baselines_goodput_only"),
+                   lambda v: f"{v:.1f}", systems=BASE, rejection=False)
     admitted_figure(os.path.join(HERE, "admitted_rejection_1x3_v2"))
     admitted_figure(os.path.join(HERE, "admitted_rejection_1x3_baselines"), systems=BASE)
     # highlighted version dropped (author 2026-12-16): admitted_figure(..., "admitted_rejection_1x3_baselines_hl", highlight=True)
