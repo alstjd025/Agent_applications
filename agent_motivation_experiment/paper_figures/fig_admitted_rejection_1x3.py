@@ -112,7 +112,7 @@ def _mix(c, f):
     return (r + (t[0] - r) * f, g + (t[1] - g) * f, b + (t[2] - b) * f)
 
 
-def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS, rejection=True):
+def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS, rejection=True, panels=None):
     """Per system two adjacent bars: goodput (solid system colour, black outline, left axis, own range per
     panel because the fleets differ ~7x) and rejection rate (right axis, 0-100 %), drawn as a pale tint of
     the system colour with a fine diagonal hatch and outline in a darker shade of the same colour, so the
@@ -122,9 +122,11 @@ def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS, rejection=True):
     plt.rcParams.update(ps.STYLE)
     plt.rcParams["hatch.linewidth"] = 0.5
     n = len(systems)
-    fig, axes = plt.subplots(1, 3, figsize=(0.45 + 3 * (0.40 * n + 0.40), 1.9))
+    panels = panels or PANELS
+    npan = len(panels)
+    fig, axes = plt.subplots(1, npan, figsize=(0.45 + npan * (0.40 * n + 0.40), 1.9))
     w = 0.38 * 0.30 / 0.40  # wider panels, same physical bar width (author)
-    for k, (ax, (title, b)) in enumerate(zip(axes, PANELS)):
+    for k, (ax, (title, b)) in enumerate(zip(axes, panels)):
         sub = df[df.budget == b]
         g = sub[(sub.metric == metric) & sub.system.isin(systems)]
         top = g.value.max()
@@ -156,7 +158,7 @@ def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS, rejection=True):
             ax.yaxis.set_major_formatter(ps.kfmt())
         ax.set_title(SHORT_TITLE[b], fontsize=7, pad=3)
         ax.grid(True, axis="y", **ps.GRID); ax.set_axisbelow(True)
-        if k == 2 and rejection:
+        if k == npan - 1 and rejection:
             ax2.set_ylabel("Rejection rate (%)", fontsize=7)
     axes[0].set_ylabel(ylabel)
     keys = [Patch(facecolor=COLOR[s], edgecolor="black", linewidth=0.6, label=s) for s in systems]
@@ -178,7 +180,7 @@ HIGHLIGHT = {("70b", "vLLM", "admitted_slo_pct"), ("std", "vLLM", "admitted_slo_
              ("std", "llm-d", "rejection_pct")}
 
 
-def admitted_figure(out, systems=SYSTEMS, highlight=False):
+def admitted_figure(out, systems=SYSTEMS, highlight=False, panels=None):
     """Admitted SLO attainment (solid, black outline) and rejection rate (pale tint, darker hatch) per system,
     one shared 0-100 % axis, the same style and panel sizing as goodput_figure."""
     df = data()
@@ -186,9 +188,11 @@ def admitted_figure(out, systems=SYSTEMS, highlight=False):
     plt.rcParams.update(ps.STYLE)
     plt.rcParams["hatch.linewidth"] = 0.5
     n = len(systems)
-    fig, axes = plt.subplots(1, 3, figsize=(0.45 + 3 * (0.40 * n + 0.30), 1.9), sharey=True)
+    panels = panels or PANELS
+    npan = len(panels)
+    fig, axes = plt.subplots(1, npan, figsize=(0.45 + npan * (0.40 * n + 0.30), 1.9), sharey=True)
     w = 0.38 * 0.30 / 0.40
-    for k, (ax, (title, b)) in enumerate(zip(axes, PANELS)):
+    for k, (ax, (title, b)) in enumerate(zip(axes, panels)):
         sub = df[df.budget == b]
         labels = []
         for i, lab in enumerate(systems):
@@ -238,4 +242,10 @@ if __name__ == "__main__":
                    lambda v: f"{v:.1f}", systems=BASE, rejection=False)
     admitted_figure(os.path.join(HERE, "admitted_rejection_1x3_v2"))
     admitted_figure(os.path.join(HERE, "admitted_rejection_1x3_baselines"), systems=BASE)
+    P2 = [p for p in PANELS if p[1] != "half"]  # 70B and 8B standard only (author 2026-12-16)
+    admitted_figure(os.path.join(HERE, "admitted_rejection_1x2_baselines"), systems=BASE, panels=P2)
+    goodput_figure("req_goodput_rps", "Request goodput (req/s)", os.path.join(HERE, "request_goodput_1x2_baselines"),
+                   lambda v: f"{v:.1f}", systems=BASE, panels=P2)
+    goodput_figure("req_goodput_rps", "Request goodput (req/s)", os.path.join(HERE, "request_goodput_1x2_baselines_goodput_only"),
+                   lambda v: f"{v:.1f}", systems=BASE, rejection=False, panels=P2)
     # highlighted version dropped (author 2026-12-16): admitted_figure(..., "admitted_rejection_1x3_baselines_hl", highlight=True)
