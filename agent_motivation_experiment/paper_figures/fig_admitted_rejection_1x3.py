@@ -141,10 +141,10 @@ def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS, rejection=True):
             v = q.value.iloc[0]; rv = r.value.iloc[0]
             c = COLOR[lab]; dark = _mix(c, -0.45)
             xg = i - w / 2 if rejection else i
-            ax.bar(xg, v, w, color=c, edgecolor="black", linewidth=0.6, zorder=2)
+            ax.bar(xg, v, w, color=_mix(c, 0.55) if rejection else c, edgecolor="black", linewidth=0.6, zorder=2)
             ax.text(xg, v + 0.02 * top, fmt(v), ha="center", va="bottom", fontsize=5, zorder=3)
             if rejection:
-                ax2.bar(i + w / 2, rv, w, color=_mix(c, 0.55), edgecolor=dark, hatch="////", linewidth=0.6, zorder=2)
+                ax2.bar(i + w / 2, rv, w, color=c, edgecolor=dark, hatch="////", linewidth=0.6, zorder=2)
                 ax2.text(i + w / 2, rv + 2, f"{rv:.0f}%", ha="center", va="bottom", fontsize=5, color="#333", zorder=3)
             labels.append(lab_txt)  # no "(sim)" mark (author; stated on the slide)
         ax.set_xticks(range(n)); ax.set_xticklabels(labels, fontsize=5.3)
@@ -161,8 +161,8 @@ def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS, rejection=True):
     axes[0].set_ylabel(ylabel)
     keys = [Patch(facecolor=COLOR[s], edgecolor="black", linewidth=0.6, label=s) for s in systems]
     if rejection:
-        keys += [Patch(facecolor="#999999", edgecolor="black", linewidth=0.6, label=ylabel.split(" (")[0] + " (left axis)"),
-                 Patch(facecolor=_mix("#999999", 0.55), edgecolor=_mix("#999999", -0.45), hatch="////", linewidth=0.6,
+        keys += [Patch(facecolor=_mix("#999999", 0.55), edgecolor="black", linewidth=0.6, label=ylabel.split(" (")[0] + " (left axis)"),
+                 Patch(facecolor="#999999", edgecolor=_mix("#999999", -0.45), hatch="////", linewidth=0.6,
                        label="Rejection rate (right axis)")]
     fig.legend(handles=keys, loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=len(keys), fontsize=ps.KEY_FS - 0.5,
                frameon=False, handler_map=ps.square_handler(keys), **ps.KEY_SQUARE, columnspacing=0.8)
@@ -200,8 +200,9 @@ def admitted_figure(out, systems=SYSTEMS, highlight=False):
                 continue
             av = a.value.iloc[0]; rv = q[q.metric == "rejection_pct"].value.iloc[0]
             c = COLOR[lab]
-            ax.bar(i - w / 2, av, w, color=c, edgecolor="black", linewidth=0.6, zorder=2)
-            ax.bar(i + w / 2, rv, w, color=_mix(c, 0.55), edgecolor=_mix(c, -0.45), hatch="////", linewidth=0.6, zorder=2)
+            # colours swapped (author 2026-12-16): admitted pale, rejection in the full system colour
+            ax.bar(i - w / 2, av, w, color=_mix(c, 0.55), edgecolor="black", linewidth=0.6, zorder=2)
+            ax.bar(i + w / 2, rv, w, color=c, edgecolor=_mix(c, -0.45), hatch="////", linewidth=0.6, zorder=2)
             for x, v, m, col in ((i - w / 2, av, "admitted_slo_pct", "black"), (i + w / 2, rv, "rejection_pct", "#333")):
                 hl = highlight and (b, lab, m) in HIGHLIGHT
                 ax.text(x, v + (9.5 if hl else 2), f"{v:.0f}" if m == "admitted_slo_pct" else f"{v:.0f}%", ha="center", va="bottom",
@@ -216,8 +217,8 @@ def admitted_figure(out, systems=SYSTEMS, highlight=False):
         ax.grid(True, axis="y", **ps.GRID); ax.set_axisbelow(True)
     axes[0].set_ylabel("Admitted SLO attainment /\nRejection rate (%)", linespacing=1.15)
     keys = [Patch(facecolor=COLOR[s], edgecolor="black", linewidth=0.6, label=s) for s in systems]
-    keys += [Patch(facecolor="#999999", edgecolor="black", linewidth=0.6, label="Admitted SLO attainment"),
-             Patch(facecolor=_mix("#999999", 0.55), edgecolor=_mix("#999999", -0.45), hatch="////", linewidth=0.6,
+    keys += [Patch(facecolor=_mix("#999999", 0.55), edgecolor="black", linewidth=0.6, label="Admitted SLO attainment"),
+             Patch(facecolor="#999999", edgecolor=_mix("#999999", -0.45), hatch="////", linewidth=0.6,
                    label="Rejection rate")]
     fig.legend(handles=keys, loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=len(keys), fontsize=ps.KEY_FS - 0.5,
                frameon=False, handler_map=ps.square_handler(keys), **ps.KEY_SQUARE, columnspacing=0.8)
