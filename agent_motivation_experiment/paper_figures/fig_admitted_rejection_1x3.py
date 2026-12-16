@@ -100,7 +100,7 @@ def goodput_data():
     return df[df.metric.isin(["goodput_tok_s", "req_goodput_rps", "rejection_pct"])]
 
 
-SHORT_TITLE = {"70b": "(a) 70B x 4", "std": "(b) 8B x 8, standard budget", "half": "(c) 8B x 8, half budget"}
+SHORT_TITLE = {"70b": "(a) 70B x 4", "std": "(b) 8B x 8", "half": "(c) 8B x 8, half budget"}  # author: no "standard budget"
 
 
 def _mix(c, f):
@@ -122,8 +122,8 @@ def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS):
     plt.rcParams.update(ps.STYLE)
     plt.rcParams["hatch.linewidth"] = 0.5
     n = len(systems)
-    fig, axes = plt.subplots(1, 3, figsize=(0.45 + 3 * (0.30 * n + 0.40), 1.9))
-    w = 0.38
+    fig, axes = plt.subplots(1, 3, figsize=(0.45 + 3 * (0.40 * n + 0.40), 1.9))
+    w = 0.38 * 0.30 / 0.40  # wider panels, same physical bar width (author)
     for k, (ax, (title, b)) in enumerate(zip(axes, PANELS)):
         sub = df[df.budget == b]
         g = sub[(sub.metric == metric) & sub.system.isin(systems)]
@@ -144,7 +144,7 @@ def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS):
             ax.text(i - w / 2, v + 0.02 * top, fmt(v), ha="center", va="bottom", fontsize=5, zorder=3)
             ax2.bar(i + w / 2, rv, w, color=_mix(c, 0.55), edgecolor=dark, hatch="////", linewidth=0.6, zorder=2)
             ax2.text(i + w / 2, rv + 2, f"{rv:.0f}%", ha="center", va="bottom", fontsize=5, color="#333", zorder=3)
-            labels.append(lab_txt + ("\n(sim)" if q.source.iloc[0] == "sim" else ""))
+            labels.append(lab_txt)  # no "(sim)" mark (author; stated on the slide)
         ax.set_xticks(range(n)); ax.set_xticklabels(labels, fontsize=5.3)
         ax.set_xlim(-0.6, n - 0.4); ax.set_ylim(0, top * 1.18)
         ax2.set_ylim(0, 118); ax2.set_yticks([0, 25, 50, 75, 100])
