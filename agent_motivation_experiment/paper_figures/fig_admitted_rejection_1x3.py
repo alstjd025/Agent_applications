@@ -75,7 +75,7 @@ def main():
         ax.set_ylim(0, 112); ax.set_yticks([0, 25, 50, 75, 100])
         ax.set_title(title, fontsize=7, pad=3)
         ax.grid(True, axis="y", **ps.GRID); ax.set_axisbelow(True)
-    axes[0].set_ylabel("Percent (%)")
+    axes[0].set_ylabel("Admitted SLO attainment /\nRejection rate (%)", linespacing=1.15)
     keys = [Patch(facecolor=COLOR[s], edgecolor="black", linewidth=0.6, label=s) for s in SYSTEMS]
     keys += [Patch(facecolor="white", edgecolor="black", linewidth=0.6, label="Admitted SLO attainment"),
              Patch(facecolor="white", edgecolor="black", hatch="////", linewidth=0.6, label="Rejection rate")]
@@ -214,7 +214,7 @@ def admitted_figure(out, systems=SYSTEMS, highlight=False):
         ax.set_xlim(-0.6, n - 0.4); ax.set_ylim(0, 115); ax.set_yticks([0, 25, 50, 75, 100])
         ax.set_title(SHORT_TITLE[b], fontsize=7, pad=3)
         ax.grid(True, axis="y", **ps.GRID); ax.set_axisbelow(True)
-    axes[0].set_ylabel("Percent (%)")
+    axes[0].set_ylabel("Admitted SLO attainment /\nRejection rate (%)", linespacing=1.15)
     keys = [Patch(facecolor=COLOR[s], edgecolor="black", linewidth=0.6, label=s) for s in systems]
     keys += [Patch(facecolor="#999999", edgecolor="black", linewidth=0.6, label="Admitted SLO attainment"),
              Patch(facecolor=_mix("#999999", 0.55), edgecolor=_mix("#999999", -0.45), hatch="////", linewidth=0.6,
