@@ -66,23 +66,24 @@ SOURCE_COLOR = {
     "Chutes (Qwen3-VL-235B-Thinking)": "#b2182b",
 }
 # workload name in the CSV -> (source, application label, marker, label offset in points)
-ROWS = {
+ROWS = {  # every point carries its application name (author 2026-12-16); colour = source in the key
     "Azure LLM 2023 code": ("Azure LLM 2023", "code", "o", (5, -7)),
-    "Azure LLM 2023 conversation": ("Azure LLM 2023", "conv.", "o", (5, 2)),
-    "BurstGPT ChatGPT (API)": ("BurstGPT (ChatGPT)", "API", "o", (-5, -7)),
-    "BurstGPT ChatGPT (conversation)": ("BurstGPT (ChatGPT)", "conv.", "o", (-5, 3)),
-    "Mooncake conversation": ("Mooncake (Kimi)", "conv.", "o", (5, 2)),
+    "Azure LLM 2023 conversation": ("Azure LLM 2023", "conversation", "o", (5, 2)),
+    "BurstGPT ChatGPT (API)": ("BurstGPT (ChatGPT)", "chat (API)", "o", (-5, -7)),
+    "BurstGPT ChatGPT (conversation)": ("BurstGPT (ChatGPT)", "chat (web)", "o", (-5, 3)),
+    "Mooncake conversation": ("Mooncake (Kimi)", "chat", "o", (5, 2)),
     "Mooncake tool & agent": ("Mooncake (Kimi)", "tool & agent", "o", (5, -7)),
-    "Copilot coding agent": ("Copilot coding agent", "", "s", (0, 0)),
-    "DeepResearch Bench": ("DeepResearch Bench", "", "D", (0, 0)),
-    "LongWriter-6k": ("LongWriter-6k", "", "^", (0, 0)),
-    "OpenThoughts3 math": ("OpenThoughts3", "math", "^", (-5, 3)),
-    "OpenThoughts3 code": ("OpenThoughts3", "code", "^", (5, 3)),
-    "OpenThoughts3 science": ("OpenThoughts3", "science", "^", (5, 0)),
-    "Open-SWE-Traces OpenHands medium": ("Open-SWE-Traces (OpenHands)", "", "s", (4, -8)),
-    "Open-SWE-Traces OpenHands xhigh": ("Open-SWE-Traces (OpenHands)", "", "s", (-5, 4)),
-    "DocBlocks translation": ("DocBlocks (translation)", "", "^", (0, 0)),
-    "Chutes Qwen3-VL-235B-Thinking": ("Chutes (Qwen3-VL-235B-Thinking)", "", "o", (0, 0)),
+    "Copilot coding agent": ("Copilot coding agent", "coding agent", "s", ("abs", 9.3e4, 190, "right")),
+    "DeepResearch Bench": ("DeepResearch Bench", "deep research", "D", (-6, -7)),
+    "LongWriter-6k": ("LongWriter-6k", "long-form writing", "^", (5, -6)),
+    "OpenThoughts3 math": ("OpenThoughts3", "math reasoning", "^", (-4, 6)),
+    "OpenThoughts3 code": ("OpenThoughts3", "code reasoning", "^", (5, 3)),
+    "OpenThoughts3 science": ("OpenThoughts3", "science reasoning", "^", (-6, -3)),
+    # the two reasoning-effort runs are one application; one label for the pair (author: effort is not an application)
+    "Open-SWE-Traces OpenHands medium": ("Open-SWE-Traces (OpenHands)", "coding agent", "s", ("abs", 2.3e4, 105, "left")),
+    "Open-SWE-Traces OpenHands xhigh": ("Open-SWE-Traces (OpenHands)", "", "s", (0, 0)),
+    "DocBlocks translation": ("DocBlocks (translation)", "translation", "^", (-6, -7)),
+    "Chutes Qwen3-VL-235B-Thinking": ("Chutes (Qwen3-VL-235B-Thinking)", "reasoning (VL model)", "o", (0, 10)),
 }
 UNIT_MARKER = [("o", "request (serving trace)"), ("s", "LLM call of an agent"),
                ("D", "whole deep-research task"), ("^", "training-set example")]
@@ -101,16 +102,23 @@ def main():
     t = np.linspace(0, 2 * np.pi, 200)
     drawn = []
     for _, r in d.iterrows():
-        src, app, mk, (dx, dy) = ROWS[r.workload]
+        src, app, mk, off = ROWS[r.workload]
+        dx, dy = (0, 0) if off[0] == "abs" else (off[0], off[1])
+        ha_over = off[2] if (len(off) == 3) else None
         col = SOURCE_COLOR[src]
         cx, cy = np.log10(r.in_mean), np.log10(r.out_mean)
         ax.fill(10 ** (cx + SPREAD * r.in_log10_std * np.cos(t)),
                 10 ** (cy + SPREAD * r.out_log10_std * np.sin(t)),
                 color=col, alpha=0.18, lw=0, zorder=1)
         ax.plot(r.in_mean, r.out_mean, "o", color=col, ms=4.2, mec="white", mew=0.4, zorder=3)
-        if app:
+        if app and off[0] == "abs":  # label placed in free space with a thin leader line
+            ax.annotate(app, (r.in_mean, r.out_mean), xytext=(off[1], off[2]), textcoords="data", fontsize=5.5,
+                        color=col, ha=off[3], va="center", zorder=4,
+                        arrowprops=dict(arrowstyle="-", color=col, lw=0.5, shrinkA=1, shrinkB=3))
+        elif app:
             ax.annotate(app, (r.in_mean, r.out_mean), xytext=(dx, dy), textcoords="offset points",
-                        fontsize=5.5, color=col, ha="left" if dx >= 0 else "right", zorder=4)
+                        fontsize=5.5, color=col, ha=ha_over or ("center" if dx == 0 else ("left" if dx > 0 else "right")),
+                        va="bottom" if (dx == 0 and dy > 0) else "baseline", zorder=4)
         drawn.append(dict(workload=r.workload, source=src, application=app or src, unit=r.unit, n=int(r.n),
                           in_mean_tok=r.in_mean, out_mean_tok=r.out_mean,
                           in_log10_std=r.in_log10_std, out_log10_std=r.out_log10_std,
