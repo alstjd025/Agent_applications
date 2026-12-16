@@ -92,7 +92,7 @@ def table(budget):
 
 
 def bars(df, budget):
-    plt.rcParams.update(ps.STYLE)
+    plt.rcParams.update(ps.STYLE); plt.rcParams.update(ps.SANS)
     fig, ax = plt.subplots(figsize=(ps.COL_W, 1.9))
     systems = list(dict.fromkeys(df.system))
     w = 0.36
@@ -129,7 +129,7 @@ def bars(df, budget):
 
 
 def scatter(df, budget):
-    st = dict(ps.STYLE)
+    st = dict(ps.STYLE); st.update(ps.SANS)
     for k in ("font.size", "axes.labelsize", "xtick.labelsize", "ytick.labelsize"):
         st[k] = ps.STYLE[k] - 1.5
     rows = []

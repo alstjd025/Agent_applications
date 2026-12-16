@@ -67,7 +67,7 @@ def main():
     df = pd.DataFrame(rows)
     df.to_csv(OUT + ".csv", index=False)
 
-    st = dict(ps.STYLE)
+    st = dict(ps.STYLE); st.update(ps.SANS)
     for k in ("font.size", "axes.labelsize", "xtick.labelsize", "ytick.labelsize"):
         st[k] = ps.STYLE[k] - 1.5
     with plt.rc_context(st):

@@ -50,7 +50,7 @@ def data():
 def main():
     df = data()
     df.round(3).to_csv(OUT + ".csv", index=False)
-    plt.rcParams.update(ps.STYLE)
+    plt.rcParams.update(ps.STYLE); plt.rcParams.update(ps.SANS)
     fig, axes = plt.subplots(1, 3, figsize=(ps.TEXT_W, 1.9), sharey=True)
     w = 0.38
     for ax, (title, b) in zip(axes, PANELS):
@@ -119,7 +119,7 @@ def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS, rejection=True, pa
     pair reads as one system and the rejection bar recedes behind the goodput bar (author 2026-12-16)."""
     df = goodput_data()
     df[df.metric.isin([metric] + (["rejection_pct"] if rejection else [])) & df.system.isin(systems)].round(3).to_csv(out + ".csv", index=False)
-    plt.rcParams.update(ps.STYLE)
+    plt.rcParams.update(ps.STYLE); plt.rcParams.update(ps.SANS)
     plt.rcParams["hatch.linewidth"] = 0.5
     n = len(systems)
     panels = panels or PANELS
@@ -185,7 +185,7 @@ def admitted_figure(out, systems=SYSTEMS, highlight=False, panels=None):
     one shared 0-100 % axis, the same style and panel sizing as goodput_figure."""
     df = data()
     df[df.system.isin(systems)].round(3).to_csv(out + ".csv", index=False)
-    plt.rcParams.update(ps.STYLE)
+    plt.rcParams.update(ps.STYLE); plt.rcParams.update(ps.SANS)
     plt.rcParams["hatch.linewidth"] = 0.5
     n = len(systems)
     panels = panels or PANELS
@@ -237,7 +237,7 @@ def dual_goodput_figure(out, systems=SYSTEMS, panels=None):
     two figures cannot be confused (author 2026-12-16). Each panel has its own ranges."""
     df = goodput_data()
     df[df.metric.isin(["req_goodput_rps", "goodput_tok_s"]) & df.system.isin(systems)].round(3).to_csv(out + ".csv", index=False)
-    plt.rcParams.update(ps.STYLE)
+    plt.rcParams.update(ps.STYLE); plt.rcParams.update(ps.SANS)
     plt.rcParams["hatch.linewidth"] = 0.6
     n = len(systems)
     panels = panels or PANELS

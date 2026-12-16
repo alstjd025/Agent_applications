@@ -194,3 +194,15 @@ def save(fig, path):
     plt.close(fig)
     print(f"wrote {path}  ({w:.3f} x {h:.2f} in; include at that width, "
           f"no scaling)")
+
+
+# Sans-serif override for slide figures (author 2026-12-16): the figures of the reference NSDI '26 paper the
+# author showed use Arial. Arial is not installed here; Liberation Sans has Arial's metrics and nearly its
+# shapes. STYLE above (the paper's serif face) is unchanged; slide scripts apply SANS after STYLE.
+SANS = {
+    "font.family": "sans-serif",
+    "font.sans-serif": ["Arial", "Liberation Sans", "Nimbus Sans", "DejaVu Sans"],
+    "mathtext.fontset": "custom",
+    "mathtext.rm": "Liberation Sans", "mathtext.it": "Liberation Sans:italic",
+    "mathtext.bf": "Liberation Sans:bold",
+}

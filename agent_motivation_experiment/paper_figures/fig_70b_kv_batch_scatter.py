@@ -85,7 +85,7 @@ def main():
         .round(3).to_csv(OUT + ".csv", index=False)
     print(per_run.round(2).to_string(index=False)); print(agg.round(2).to_string(index=False))
 
-    st = dict(ps.STYLE)
+    st = dict(ps.STYLE); st.update(ps.SANS)
     for k in ("font.size", "axes.labelsize", "xtick.labelsize", "ytick.labelsize"):
         st[k] = ps.STYLE[k] - 1.5
     with plt.rc_context(st):

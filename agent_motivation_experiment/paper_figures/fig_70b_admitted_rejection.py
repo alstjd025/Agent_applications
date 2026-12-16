@@ -86,7 +86,7 @@ def main():
     df = pd.DataFrame(rows)
     df.to_csv(OUT + ".csv", index=False)
 
-    plt.rcParams.update(ps.STYLE)
+    plt.rcParams.update(ps.STYLE); plt.rcParams.update(ps.SANS)
     fig, ax = plt.subplots(figsize=(ps.COL_W, 1.9))
     x = np.arange(len(SYSTEMS)); w = 0.36
     for i, (label, ck, runs) in enumerate(SYSTEMS):

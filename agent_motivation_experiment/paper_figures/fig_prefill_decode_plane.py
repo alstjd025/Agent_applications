@@ -91,7 +91,7 @@ UNIT_MARKER = [("o", "request (serving trace)"), ("s", "LLM call of an agent"),
 def main():
     d = pd.read_csv(SRC)
     d = d[d.workload.isin(ROWS)].copy()
-    plt.rcParams.update(ps.STYLE)
+    plt.rcParams.update(ps.STYLE); plt.rcParams.update(ps.SANS)
     fig, ax = plt.subplots(figsize=(ps.COL_W, 3.55))
     ax.set_xscale("log"); ax.set_yscale("log")
     cx0, cy0 = np.log10(CROSS_IN), np.log10(CROSS_OUT)
