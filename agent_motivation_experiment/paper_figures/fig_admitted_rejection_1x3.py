@@ -28,7 +28,7 @@ import paper_style as ps  # noqa: E402
 import fig_8b_admitted_rejection as f8  # noqa: E402
 
 OUT = os.path.join(HERE, "admitted_rejection_1x3")
-SYSTEMS = ["Llumnix SLO", "PolyServe", "llm-d", "vLLM", "FluidServe"]
+SYSTEMS = ["vLLM", "Llumnix SLO", "PolyServe", "llm-d", "FluidServe"]  # order: author 2026-12-16
 # Figure 1 scatter ramp (figure1_scripts/scatter/fig_goodput_vs_attainment.py)
 COLOR = {"Llumnix SLO": "#a1dab4", "PolyServe": "#41b6c4", "llm-d": "#b3a2c9", "vLLM": "#ffffcc",
          "FluidServe": "#fc9272"}  # light red (author 2026-12-16; was dark blue #253494)
@@ -100,21 +100,37 @@ def goodput_data():
     return df[df.metric.isin(["goodput_tok_s", "req_goodput_rps", "rejection_pct"])]
 
 
-def goodput_figure(metric, ylabel, out, fmt):
-    """Per system two adjacent bars: goodput (solid, left axis, own range per panel because the fleets
-    differ ~7x) and rejection rate (hatched, right axis, 0-100 %) (author 2026-12-16)."""
+SHORT_TITLE = {"70b": "(a) 70B x 4", "std": "(b) 8B x 8, standard budget", "half": "(c) 8B x 8, half budget"}
+
+
+def _mix(c, f):
+    """Blend colour c with white (f > 0) or black (f < 0) by |f|."""
+    import matplotlib.colors as mc
+    r, g, b = mc.to_rgb(c)
+    t = (1.0, 1.0, 1.0) if f > 0 else (0.0, 0.0, 0.0)
+    f = abs(f)
+    return (r + (t[0] - r) * f, g + (t[1] - g) * f, b + (t[2] - b) * f)
+
+
+def goodput_figure(metric, ylabel, out, fmt, systems=SYSTEMS):
+    """Per system two adjacent bars: goodput (solid system colour, black outline, left axis, own range per
+    panel because the fleets differ ~7x) and rejection rate (right axis, 0-100 %), drawn as a pale tint of
+    the system colour with a fine diagonal hatch and outline in a darker shade of the same colour, so the
+    pair reads as one system and the rejection bar recedes behind the goodput bar (author 2026-12-16)."""
     df = goodput_data()
-    df[df.metric.isin([metric, "rejection_pct"])].round(3).to_csv(out + ".csv", index=False)
+    df[df.metric.isin([metric, "rejection_pct"]) & df.system.isin(systems)].round(3).to_csv(out + ".csv", index=False)
     plt.rcParams.update(ps.STYLE)
-    fig, axes = plt.subplots(1, 3, figsize=(ps.TEXT_W, 1.9))
+    plt.rcParams["hatch.linewidth"] = 0.5
+    n = len(systems)
+    fig, axes = plt.subplots(1, 3, figsize=(0.45 + 3 * (0.30 * n + 0.40), 1.9))
     w = 0.38
     for k, (ax, (title, b)) in enumerate(zip(axes, PANELS)):
         sub = df[df.budget == b]
-        g = sub[sub.metric == metric]
+        g = sub[(sub.metric == metric) & sub.system.isin(systems)]
         top = g.value.max()
         ax2 = ax.twinx()
         labels = []
-        for i, lab in enumerate(SYSTEMS):
+        for i, lab in enumerate(systems):
             q = g[g.system == lab]
             r = sub[(sub.metric == "rejection_pct") & (sub.system == lab)]
             lab_txt = lab.replace("Llumnix SLO", "Llumnix\nSLO")
@@ -123,27 +139,29 @@ def goodput_figure(metric, ylabel, out, fmt):
                 labels.append(lab_txt)
                 continue
             v = q.value.iloc[0]; rv = r.value.iloc[0]
-            ax.bar(i - w / 2, v, w, color=COLOR[lab], edgecolor="black", linewidth=0.6, zorder=2)
+            c = COLOR[lab]; dark = _mix(c, -0.45)
+            ax.bar(i - w / 2, v, w, color=c, edgecolor="black", linewidth=0.6, zorder=2)
             ax.text(i - w / 2, v + 0.02 * top, fmt(v), ha="center", va="bottom", fontsize=5, zorder=3)
-            ax2.bar(i + w / 2, rv, w, color=COLOR[lab], edgecolor="black", hatch="////", linewidth=0.6, zorder=2)
-            ax2.text(i + w / 2, rv + 2, f"{rv:.0f}%", ha="center", va="bottom", fontsize=5, zorder=3)
+            ax2.bar(i + w / 2, rv, w, color=_mix(c, 0.55), edgecolor=dark, hatch="////", linewidth=0.6, zorder=2)
+            ax2.text(i + w / 2, rv + 2, f"{rv:.0f}%", ha="center", va="bottom", fontsize=5, color="#333", zorder=3)
             labels.append(lab_txt + ("\n(sim)" if q.source.iloc[0] == "sim" else ""))
-        ax.set_xticks(range(len(SYSTEMS))); ax.set_xticklabels(labels, fontsize=5.8)
-        ax.set_xlim(-0.6, len(SYSTEMS) - 0.4); ax.set_ylim(0, top * 1.18)
+        ax.set_xticks(range(n)); ax.set_xticklabels(labels, fontsize=5.3)
+        ax.set_xlim(-0.6, n - 0.4); ax.set_ylim(0, top * 1.18)
         ax2.set_ylim(0, 118); ax2.set_yticks([0, 25, 50, 75, 100])
         ax2.tick_params(axis="y", labelsize=6.5)
         if metric == "goodput_tok_s":
             ax.yaxis.set_major_formatter(ps.kfmt())
-        ax.set_title(title, fontsize=7, pad=3)
+        ax.set_title(SHORT_TITLE[b], fontsize=7, pad=3)
         ax.grid(True, axis="y", **ps.GRID); ax.set_axisbelow(True)
         if k == 2:
             ax2.set_ylabel("Rejection rate (%)", fontsize=7)
     axes[0].set_ylabel(ylabel)
-    keys = [Patch(facecolor=COLOR[s], edgecolor="black", linewidth=0.6, label=s) for s in SYSTEMS]
-    keys += [Patch(facecolor="white", edgecolor="black", linewidth=0.6, label=ylabel.split(" (")[0] + " (left axis)"),
-             Patch(facecolor="white", edgecolor="black", hatch="////", linewidth=0.6, label="Rejection rate (right axis)")]
-    fig.legend(handles=keys, loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=len(keys), fontsize=ps.KEY_FS,
-               frameon=False, handler_map=ps.square_handler(keys), **ps.KEY_SQUARE, columnspacing=1.0)
+    keys = [Patch(facecolor=COLOR[s], edgecolor="black", linewidth=0.6, label=s) for s in systems]
+    keys += [Patch(facecolor="#999999", edgecolor="black", linewidth=0.6, label=ylabel.split(" (")[0] + " (left axis)"),
+             Patch(facecolor=_mix("#999999", 0.55), edgecolor=_mix("#999999", -0.45), hatch="////", linewidth=0.6,
+                   label="Rejection rate (right axis)")]
+    fig.legend(handles=keys, loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=len(keys), fontsize=ps.KEY_FS - 0.5,
+               frameon=False, handler_map=ps.square_handler(keys), **ps.KEY_SQUARE, columnspacing=0.8)
     fig.tight_layout(rect=(0, 0, 1, 0.88), pad=0.2, w_pad=1.0)
     fig.savefig(out + ".png", dpi=300)
     ps.save(fig, out + ".pdf")
@@ -153,3 +171,5 @@ if __name__ == "__main__":
                    lambda v: f"{v/1000:.1f}k")
     goodput_figure("req_goodput_rps", "Request goodput (req/s)", os.path.join(HERE, "request_goodput_1x3"),
                    lambda v: f"{v:.1f}")
+    goodput_figure("req_goodput_rps", "Request goodput (req/s)", os.path.join(HERE, "request_goodput_1x3_baselines"),
+                   lambda v: f"{v:.1f}", systems=[s for s in SYSTEMS if s != "FluidServe"])
