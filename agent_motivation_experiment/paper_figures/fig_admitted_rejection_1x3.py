@@ -100,7 +100,7 @@ def goodput_data():
     return df[df.metric.isin(["goodput_tok_s", "req_goodput_rps", "rejection_pct"])]
 
 
-SHORT_TITLE = {"70b": "(a) 70B x 4", "std": "(b) 8B x 8", "half": "(c) 8B x 8, half budget"}  # author: no "standard budget"
+SHORT_TITLE = {"70b": "(a) Llama-3.1-70B x 4", "std": "(b) Llama-3.1-8B x 8", "half": "(c) Llama-3.1-8B x 8, half budget"}  # author: no "standard budget"
 
 
 def _mix(c, f):
