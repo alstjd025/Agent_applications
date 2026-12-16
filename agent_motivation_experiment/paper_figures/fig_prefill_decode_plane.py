@@ -92,7 +92,7 @@ def main():
     d = pd.read_csv(SRC)
     d = d[d.workload.isin(ROWS)].copy()
     plt.rcParams.update(ps.STYLE); plt.rcParams.update(ps.SANS)
-    fig, ax = plt.subplots(figsize=(ps.COL_W, 3.55))
+    fig, ax = plt.subplots(figsize=(4.9, 3.0))  # wider: the key sits to the right of the plot (author 2026-12-16)
     ax.set_xscale("log"); ax.set_yscale("log")
     cx0, cy0 = np.log10(CROSS_IN), np.log10(CROSS_OUT)
     ax.set_xlim(10 ** (cx0 - HALF_X), 10 ** (cx0 + HALF_X))
@@ -125,8 +125,11 @@ def main():
     # the two 10^3 labels sit on top of each other at the crossing; write it once, below-left
     from matplotlib.ticker import FuncFormatter, LogFormatterSciNotation
     base = LogFormatterSciNotation()
+    edges = {ax.xaxis: ax.get_xlim(), ax.yaxis: ax.get_ylim()}
     for axis, c in ((ax.xaxis, CROSS_IN), (ax.yaxis, CROSS_OUT)):
-        axis.set_major_formatter(FuncFormatter(lambda v, pos, c=c: "" if abs(v - c) < 1e-6 * c else base(v, pos)))
+        lo, hi = edges[axis]  # labels at the frame edges are hidden (they collide with the frame)
+        axis.set_major_formatter(FuncFormatter(lambda v, pos, c=c, lo=lo, hi=hi: "" if (abs(v - c) < 1e-6 * c or
+                                               abs(v - lo) < 1e-6 * lo or abs(v - hi) < 1e-6 * hi) else base(v, pos)))
     ax.text(CROSS_IN / 1.12, CROSS_OUT / 1.12, base(CROSS_IN, None), ha="right", va="top", fontsize=6)
     ax.grid(True, which="major", **ps.GRID); ax.set_axisbelow(True)
     xl, yl = ax.get_xlim(), ax.get_ylim()
@@ -135,12 +138,15 @@ def main():
 
     src_keys = [Line2D([], [], marker="s", ls="", color=c, ms=4, label=s) for s, c in SOURCE_COLOR.items()]
     unit_keys = [Line2D([], [], marker=m, ls="", color="#444", ms=3.6, mfc="none", label=l) for m, l in UNIT_MARKER]
-    # source key below the plot, two columns (the upper-right quadrant now holds a workload)
-    ax.legend(handles=src_keys, loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=2, fontsize=5.5,
-              handletextpad=0.2, labelspacing=0.2, columnspacing=0.8, borderaxespad=0.2)
+    # closed frame around the plot, in addition to the axes through the centre (author 2026-12-16)
+    from matplotlib.patches import Rectangle
+    ax.add_patch(Rectangle((0, 0), 1, 1, transform=ax.transAxes, fill=False, edgecolor="black",
+                           linewidth=0.8, clip_on=False, zorder=5))
+    # source key to the right of the plot, one column (author 2026-12-16)
+    ax.legend(handles=src_keys, loc="center left", bbox_to_anchor=(1.03, 0.5), ncol=1, fontsize=6,
+              handletextpad=0.3, labelspacing=0.45, borderaxespad=0.0, frameon=False)
     # one marker shape for every workload (author 2026-12-14); no unit key
-    fig.tight_layout(rect=(0, 0, 1, 1), pad=0.2)
-    fig.subplots_adjust(bottom=0.16)
+    fig.subplots_adjust(left=0.03, right=0.66, top=0.97, bottom=0.03)
     pd.DataFrame(drawn).round(3).to_csv(OUT + ".csv", index=False)
     fig.savefig(OUT + ".png", dpi=300)
     ps.save(fig, OUT + ".pdf")
