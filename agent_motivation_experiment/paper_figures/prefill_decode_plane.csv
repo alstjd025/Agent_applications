@@ -13,5 +13,5 @@ OpenThoughts3 code,OpenThoughts3,code reasoning,dataset example,3000,660.348,146
 OpenThoughts3 science,OpenThoughts3,science reasoning,dataset example,2000,272.002,8385.982,0.441,0.307,0.5
 Open-SWE-Traces OpenHands medium,Open-SWE-Traces (OpenHands),coding agent,LLM call,2221921,35219.139,390.155,0.346,0.481,0.5
 Open-SWE-Traces OpenHands xhigh,Open-SWE-Traces (OpenHands),Open-SWE-Traces (OpenHands),LLM call,1407177,53703.969,639.887,0.364,0.493,0.5
-Chutes Qwen3-VL-235B-Thinking,Chutes (Qwen3-VL-235B-Thinking),reasoning (VL model),request,731234,8254.214,3780.412,0.688,0.578,0.5
+Chutes Qwen3-VL-235B-Thinking,Chutes (Qwen3-VL-235B-Thinking),multimodal reasoning,request,731234,8254.214,3780.412,0.688,0.578,0.5
 DocBlocks translation,DocBlocks (translation),translation,dataset example,241828,3310.874,3414.637,0.334,0.335,0.5

@@ -83,7 +83,7 @@ ROWS = {  # every point carries its application name (author 2026-12-16); colour
     "Open-SWE-Traces OpenHands medium": ("Open-SWE-Traces (OpenHands)", "coding agent", "s", ("abs", 2.3e4, 105, "left")),
     "Open-SWE-Traces OpenHands xhigh": ("Open-SWE-Traces (OpenHands)", "", "s", (0, 0)),
     "DocBlocks translation": ("DocBlocks (translation)", "translation", "^", (-6, -7)),
-    "Chutes Qwen3-VL-235B-Thinking": ("Chutes (Qwen3-VL-235B-Thinking)", "reasoning (VL model)", "o", (0, 10)),
+    "Chutes Qwen3-VL-235B-Thinking": ("Chutes (Qwen3-VL-235B-Thinking)", "multimodal reasoning", "o", (0, 10)),
 }
 UNIT_MARKER = [("o", "request (serving trace)"), ("s", "LLM call of an agent"),
                ("D", "whole deep-research task"), ("^", "training-set example")]
