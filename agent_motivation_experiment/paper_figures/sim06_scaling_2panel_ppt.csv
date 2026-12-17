@@ -1,0 +1,13 @@
+policy,instances,goodput_requests,admitted_pct,rule,source,note
+FluidServe,4,83395.000,99.969,ladder95 (swe 7 s + 75 ms/token),"SIMULATION, deterministic, n=1","v0.62, simhost-v062"
+FluidServe,8,167045.000,99.937,ladder95 (swe 7 s + 75 ms/token),"SIMULATION, deterministic, n=1","v0.62, simhost-v062"
+FluidServe,16,329431.000,99.880,ladder95 (swe 7 s + 75 ms/token),"SIMULATION, deterministic, n=1","v0.62, simhost-v062"
+FluidServe,32,623798.000,99.147,ladder95 (swe 7 s + 75 ms/token),"SIMULATION, deterministic, n=1","v0.62, simhost-v062"
+FluidServe,64,1137255.000,98.325,ladder95 (swe 7 s + 75 ms/token),"SIMULATION, deterministic, n=1","v0.62, simhost-v062"
+FluidServe,128,2041866.000,97.217,ladder95 (swe 7 s + 75 ms/token),"SIMULATION, deterministic, n=1","v0.62, simhost-v062"
+PolyServe,4,55203.000,67.981,ladder95 (swe 7 s + 75 ms/token),"SIMULATION, deterministic, n=1",swe budget 75 ms
+PolyServe,8,79470.000,53.189,ladder95 (swe 7 s + 75 ms/token),"SIMULATION, deterministic, n=1",swe budget 75 ms
+PolyServe,16,139643.000,44.716,ladder95 (swe 7 s + 75 ms/token),"SIMULATION, deterministic, n=1",swe budget 75 ms
+PolyServe,32,274556.000,42.380,ladder95 (swe 7 s + 75 ms/token),"SIMULATION, deterministic, n=1",swe budget 75 ms
+PolyServe,64,563429.000,43.152,ladder95 (swe 7 s + 75 ms/token),"SIMULATION, deterministic, n=1",swe budget 75 ms
+PolyServe,128,1129565.000,43.334,ladder95 (swe 7 s + 75 ms/token),"SIMULATION, deterministic, n=1",swe budget 75 ms
