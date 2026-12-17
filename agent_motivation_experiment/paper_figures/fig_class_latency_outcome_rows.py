@@ -173,7 +173,13 @@ def collect():
     return pd.DataFrame(rows)
 
 
-def build(df, out_pdf, layout="rows"):
+# PPT version (author 2026-12-17): sans-serif type, and the arm colours of the PPT bar figures
+# (fig_admitted_rejection_1x3.COLOR) in (a), (b) and the arm key. Panel (c) keeps its outcome colours.
+PPT_COLOR = {"vLLM": "#ffffcc", "Llumnix": "#a1dab4", "PolyServe": "#41b6c4", "llm-d": "#b3a2c9",
+             "FluidServe": "#fc9272"}
+
+
+def build(df, out_pdf, layout="rows", ppt=False):
     """`rows`: (a), (b), (c) one above the other. `grid`: (a) and (b) side by
     side on top, (c) the full width underneath (2026-09-13, at the author's
     request), with the same bars made narrower by the narrower panels."""
@@ -191,6 +197,9 @@ def build(df, out_pdf, layout="rows"):
 
     style = {**ps.STYLE, "xtick.labelsize": TICK, "ytick.labelsize": TICK,
              "axes.labelsize": LABEL}
+    arms = [(k, l, PPT_COLOR[l] if ppt else c, r) for k, l, c, r in ARMS]
+    if ppt:
+        style.update(ps.SANS)
     with plt.rc_context(style):
         fig_h = FIG_H_GRID if grid else FIG_H
         if grid:
@@ -205,7 +214,7 @@ def build(df, out_pdf, layout="rows"):
         for pi, (a, stat, top, unit) in enumerate(
                 [(ax[0], "ttft", TTFT_TOP, "s"), (ax[1], "tbt", TBT_TOP, "ms")]):
             for c, _ in CLASSES:
-                for _k, label, col, _r in ARMS:
+                for _k, label, col, _r in arms:
                     x = xpos[(c, label)]
                     p50 = float(mean.loc[(label, c), f"{stat}_p50"])
                     p95 = float(mean.loc[(label, c), f"{stat}_p95"])
@@ -332,7 +341,7 @@ def build(df, out_pdf, layout="rows"):
                          linespacing=1.35)
 
         arm_h = [Patch(facecolor=col, edgecolor="#000000", linewidth=0.4)
-                 for _k, _l, col, _r in ARMS]
+                 for _k, _l, col, _r in arms]
         arm_l = [l for _k, l, _c, _r in ARMS]
         # the key's P95 entry is a real errorbar container drawn off-axes, so
         # the key shows the same glyph the panels do
@@ -518,6 +527,11 @@ def build(df, out_pdf, layout="rows"):
 
 
 def main():
+    if "--ppt" in sys.argv:
+        # the raw runs are not on this host; the CSV holds every drawn value per repeat
+        df = pd.read_csv(os.path.join(HERE, "class_latency_outcome_rows.csv"))
+        build(df, os.path.join(HERE, "class_latency_outcome_grid_ppt.pdf"), layout="grid", ppt=True)
+        return 0
     df = collect()
     out = ps.final("class_latency_outcome_rows")
     spread = df.groupby(["arm", "cls"]).agg(lambda s: s.max() - s.min()
